@@ -226,8 +226,110 @@ During requirement analysis, we established that some Azure foundations already 
 
 ---
 
-## 11. Official Microsoft References
+## 11. Design Area 1 — Azure Billing and Microsoft Entra Tenant
+
+### 11.1 What is a Microsoft Entra Tenant?
+A **Microsoft Entra tenant** is a dedicated identity directory representing an organization in Microsoft's cloud. It manages identities, authentication, applications, groups, and access to organizational resources. *(Previously known as Azure Active Directory / Azure AD.)*
+
+**Real-World Example (ShopEasy Organization):**  
+Suppose ShopEasy has 500 employees across different departments:
+
+| Department | Responsibility |
+|---|---|
+| **Developers** | Application development |
+| **DevOps engineers** | Infrastructure and deployment |
+| **Security team** | Security and compliance |
+| **Finance team** | Azure expenditure |
+| **Cloud platform team** | Shared Azure infrastructure |
+| **Operations team** | Monitoring and incident management |
+
+Instead of creating separate credentials for every Azure resource, employee identities are managed centrally in Microsoft Entra ID. When a new DevOps engineer joins, an administrator provisions their identity and assigns permissions; when they leave, disabling the account revokes access.
+
+### 11.2 Azure Resource Hierarchy
+Before understanding billing, it is essential to understand how Azure resources are organized *(note: Azure billing account structures are separate from this resource hierarchy)*:
+
+```mermaid
+flowchart TD
+    T["Microsoft Entra Tenant<br/><i>Identity management</i>"] --> MG["Management Group<br/><i>Centralized governance</i>"]
+    MG --> S["Subscription<br/><i>Resource management, access & cost tracking</i>"]
+    S --> RG["Resource Group<br/><i>Logical grouping & lifecycle management</i>"]
+    RG --> R["Resource<br/><i>Individual Azure service</i>"]
+```
+
+*(Management groups and subscriptions will be explored in detail during HLD-03.)*
+
+### 11.3 Single-Tenant vs. Multiple-Tenant Architecture
+
+| Comparison | Single Tenant | Multiple Tenants |
+|---|---|---|
+| **Identity management** | Centralized | Separate |
+| **Administration** | Simpler | More complex |
+| **Governance** | Easier to standardize | Requires coordination |
+| **Cross-tenant access** | Generally unnecessary | May be required |
+| **Typical use case** | One organization | Acquisitions, independent businesses, or strict isolation |
+
+> **Recommendation for ShopEasy:** Use our **existing single Microsoft Entra tenant** for `DEV`, `UAT`, and `PROD`. Environment isolation will be achieved using subscription boundaries, RBAC, networking, and governance controls.
+
+### 11.4 What is Azure Billing?
+**Azure billing** is the mechanism through which Microsoft calculates and charges for Azure service consumption. Creating an Azure resource and paying for it are separate administrative responsibilities (e.g., a DevOps engineer may deploy an AKS cluster without billing account access, while Finance may review expenditure without permission to delete VMs).
+
+### 11.5 Azure Billing Account Types
+
+| Billing Arrangement | Typical Use Case |
+|---|---|
+| **Microsoft Online Services Program (MOSP)** | Individual and traditional pay-as-you-go accounts |
+| **Microsoft Customer Agreement (MCA)** | Individuals and organizations under the newer customer agreement |
+| **Enterprise Agreement (EA)** | Large enterprise organizations |
+| **Microsoft Partner Agreement (MPA)** | Cloud Solution Provider partners |
+
+For ShopEasy, we will inspect the existing billing arrangement rather than assume which agreement is in use.
+
+### 11.6 How We Will Manage ShopEasy Expenditure
+- **Preferred Monthly Operating Budget:** **\$30–\$50** *(approved planning targets, not automatic spending limits)*.
+- **Cost Governance Controls:**
+  - Azure Cost Management and budget alerts *(note: budget alerts do **not** automatically stop resources when exceeded)*
+  - Environment-specific cost tracking and standardized resource tagging
+  - Azure Pricing Calculator estimation before provisioning resources
+  - Regular reviews of unused/unnecessary resources
+  - Terraform-based cleanup of temporary learning infrastructure
+
+### 11.7 Existing Azure Foundation Assessment Checklist
+
+| Assessment | Azure Portal Location |
+|---|---|
+| **Tenant details** | Microsoft Entra ID → Overview |
+| **Existing subscriptions** | Subscriptions |
+| **Management group hierarchy** | Management groups |
+| **Billing account type** | Cost Management + Billing |
+| **Existing budgets** | Cost Management → Budgets |
+| **Access permissions** | Access control (IAM) |
+| **Existing governance** | Azure Policy |
+
+*(We will also retrieve this information via Azure CLI and PowerShell during implementation.)*
+
+### 11.8 Proposed Architectural Decisions — Design Area 1
+
+| Decision | Recommendation |
+|---|---|
+| **Cloud environment** | Azure Global |
+| **Tenant strategy** | Single existing Microsoft Entra tenant |
+| **New tenant creation** | Not required |
+| **Billing arrangement** | Reuse and assess existing arrangement |
+| **Subscription strategy** | Reuse existing subscriptions, subject to assessment |
+| **Cost management** | Azure Cost Management |
+| **Budget monitoring** | Budget alerts and expenditure reviews |
+| **Cost allocation** | Environment and application tags |
+| **Billing permissions** | Least privilege |
+| **New infrastructure provisioning** | Only after cost estimation |
+
+> *Note: The actual tenant configuration, billing agreement, subscriptions, and permissions have not yet been inspected. These are proposed architectural decisions based on approved requirements.*
+
+---
+
+## 12. Official Microsoft References
 
 - [Microsoft Cloud Adoption Framework for Azure](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/)
 - [What is an Azure Landing Zone?](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/)
 - [Azure Landing Zone design areas](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-areas)
+- [Azure Landing Zone — Billing and Microsoft Entra tenant design area](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/azure-billing-and-microsoft-entra-id-tenants)
+- [Azure Cost Management and Billing](https://learn.microsoft.com/en-us/azure/cost-management-billing/)
