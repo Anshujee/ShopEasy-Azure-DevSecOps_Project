@@ -326,7 +326,155 @@ For ShopEasy, we will inspect the existing billing arrangement rather than assum
 
 ---
 
-## 12. Official Microsoft References
+## 12. Design Area 2 — Identity and Access Management (IAM)
+
+### 12.1 What is Identity and Access Management?
+**Identity and Access Management (IAM)** is a combination of processes, technologies, and security controls that determines:
+- Who is accessing our infrastructure?
+- How do we verify their identity?
+- Which resources can they access?
+- What operations are they allowed to perform?
+- How do we monitor and revoke their access?
+
+IAM applies not only to human users but also to applications, automation scripts, Terraform, and CI/CD pipelines.
+
+**Real-Life Example (Employee ID Card Analogy):**
+
+| Real-Life Example | Azure Concept |
+|---|---|
+| Employee identity | Entra ID user |
+| Employee ID card | Identity credential |
+| Security verification | Authentication (AuthN) |
+| Department access permission | Authorization (AuthZ) |
+| Employee job responsibilities | RBAC role |
+| Restricted office area | RBAC scope |
+| Security entry records | Audit and sign-in logs |
+| Temporary server room access | Privileged Identity Management (PIM) |
+
+### 12.2 Authentication (AuthN) vs. Authorization (AuthZ)
+
+```mermaid
+flowchart LR
+    U["ShopEasy DevOps Engineer"] -->|"1. Sign in + MFA"| AuthN["Authentication (AuthN)<br/><i>Verifies identity in Entra ID</i>"]
+    AuthN -->|"2. Check RBAC Role & Scope"| AuthZ["Authorization (AuthZ)<br/><i>Determines permitted actions</i>"]
+    AuthZ -->|"3. Allowed / Denied"| Res["Azure Resource"]
+```
+
+- **Authentication (AuthN):** Verifies your identity (e.g., signing into Azure Portal using your organizational account and MFA).
+- **Authorization (AuthZ):** Determines what you are permitted to do after your identity has been verified. Successfully logging into Azure Portal does not mean you have permission to create, modify, or delete Azure resources.
+
+### 12.3 Different Types of Identities in Azure
+
+| Identity Type | Purpose | ShopEasy Example |
+|---|---|---|
+| **User identity** | Represents a human person | DevOps engineer |
+| **Security group** | Groups identities for access management | ShopEasy developers |
+| **Service principal** | Application or automation identity in a tenant | Azure DevOps pipeline |
+| **System-assigned managed identity** | Identity tied to an Azure resource's lifecycle | Application accessing Key Vault |
+| **User-assigned managed identity** | Independently managed, reusable Azure identity | Identity shared by selected workloads |
+
+#### System-Assigned vs. User-Assigned Managed Identity
+
+| Feature | System-Assigned | User-Assigned |
+|---|---|---|
+| **Lifecycle** | Tied to Azure resource | Independent |
+| **Created separately** | No | Yes |
+| **Reusable across resources** | No | Yes |
+| **Deleted with associated resource** | Yes | No |
+| **Typical use** | Individual workload | Selected workloads requiring a stable identity |
+
+> **Key Practice:** Engineers use individual accounts (never shared admin credentials), groups are used for team-level RBAC, and workloads/pipelines use **Managed Identities** or **Workload Identity Federation** instead of long-lived secrets.
+
+### 12.4 Azure Role-Based Access Control (RBAC)
+Every Azure RBAC role assignment consists of three elements:
+1. **Security Principal:** Who needs access? (e.g., Developer group)
+2. **Role:** What can they do? (e.g., `Reader`)
+3. **Scope:** Where can they do it? (e.g., `DEV` resource group)
+
+**Common Azure Built-in Roles:**
+
+| Role | Permissions |
+|---|---|
+| **Owner** | Manage resources and assign Azure RBAC access |
+| **Contributor** | Manage resources, but generally cannot assign Azure RBAC roles |
+| **Reader** | View resource configurations without modifying them |
+| **User Access Administrator** | Manage access to Azure resources |
+| **Network Contributor** | Manage networking resources |
+| **Key Vault Secrets User** | Read secret contents from authorized Key Vaults using Azure RBAC |
+| **Storage Blob Data Contributor** | Read, write, and delete blob data within the assigned scope |
+
+> **Scope & Inheritance:** Permissions assigned at a parent scope (e.g., Subscription) are inherited by child scopes (Resource Groups and Resources). Always assign roles at the **narrowest required scope**.
+
+### 12.5 Principle of Least Privilege & Proposed ShopEasy Access Matrix
+
+| Team or Identity | DEV | UAT | PROD |
+|---|---|---|---|
+| **Developers** | Limited development access | Reader as needed | No access by default |
+| **DevOps engineers** | Scoped Contributor | Scoped Contributor | Reader; temporary elevated access if needed |
+| **QA engineers** | Reader as needed | Reader and application testing access | No access by default |
+| **Operations team** | Monitoring Reader | Monitoring Reader | Monitoring Reader |
+| **Security team** | Security Reader | Security Reader | Security Reader |
+| **Terraform pipeline** | Scoped deployment permissions | Scoped deployment permissions | Separate approved deployment identity |
+
+*(Application-level testing access is separate from Azure resource management access.)*
+
+### 12.6 Workload Identity Federation (WIF)
+Traditionally, CI/CD pipelines authenticated to Azure using service principals with client secrets, introducing secret expiration, rotation overhead, and credential exposure risks. **Workload Identity Federation (WIF)** allows Azure DevOps Pipelines to authenticate using short-lived OIDC tokens without storing long-lived client secrets.
+
+```mermaid
+flowchart LR
+    ADO["Azure DevOps Pipeline<br/>(DEV / UAT / PROD)"] -->|"1. Request OIDC Token"| Entra["Microsoft Entra ID<br/>(Federated Credential)"]
+    Entra -->|"2. Short-lived Access Token"| ADO
+    ADO -->|"3. Terraform Deploy"| Azure["Target Azure Scope"]
+```
+
+For ShopEasy, we will use **separate Azure DevOps service connections and deployment identities** for `DEV`, `UAT`, and `PROD` to prevent a compromised `DEV` pipeline from affecting `PROD`.
+
+### 12.7 Multi-Factor Authentication (MFA) & Privileged Identity Management (PIM)
+- **MFA & Conditional Access:** Enforce MFA for all human administrative access; explore Conditional Access (device compliance, location, sign-in risk) subject to licensing.
+- **Privileged Identity Management (PIM):** Provides **Just-in-Time (JIT)** elevated access instead of permanent `PROD` privileges:
+  1. Engineer normally holds `Reader` access to `PROD`.
+  2. During an incident, engineer requests activation of an eligible role.
+  3. MFA, justification, and approval are performed where configured.
+  4. Elevated access is granted for a limited duration and expires automatically.
+
+*(Practical PIM implementation depends on Microsoft Entra licensing and project budget.)*
+
+### 12.8 Management Plane vs. Data Plane Access
+
+| Management Plane | Data Plane |
+|---|---|
+| Manage Azure resource configuration | Access information stored inside a service |
+| Create a storage account | Read files from Blob Storage |
+| Create a Key Vault | Retrieve secrets from Key Vault |
+| Configure an Azure SQL server | Query database records |
+| Create a container registry | Pull container images |
+
+> **Important:** Granting `Contributor` on a Storage Account or Key Vault does **not** automatically grant Entra-authorized data-plane access. Data-plane roles (e.g., `Key Vault Secrets User`, `Storage Blob Data Contributor`, and Azure SQL database permissions) must be configured separately.
+
+*(Note: Azure infrastructure identities and ShopEasy customer identities are separate concerns; customer login/authorization will be designed during application architecture.)*
+
+### 12.9 Proposed Architectural Decisions — Design Area 2 (IAM)
+
+| Decision ID | Design Area | Proposed Decision |
+|---|---|---|
+| `IAM-01` | Identity provider | Existing Microsoft Entra tenant |
+| `IAM-02` | Human access | Individual organizational accounts |
+| `IAM-03` | Access management | Group-based Azure RBAC |
+| `IAM-04` | Authorization | Least privilege and appropriate scopes |
+| `IAM-05` | Application identity | Managed identities wherever supported |
+| `IAM-06` | Pipeline authentication | Workload identity federation |
+| `IAM-07` | Environment isolation | Separate deployment identities for `DEV`, `UAT`, and `PROD` |
+| `IAM-08` | Secrets management | Azure Key Vault |
+| `IAM-09` | Human authentication | MFA and Conditional Access where supported |
+| `IAM-10` | Privileged access | PIM, subject to licensing |
+| `IAM-11` | Access monitoring | Audit logs and periodic access reviews |
+| `IAM-12` | Production deployment | Controlled pipeline access and approval |
+| `IAM-13` | Data access | Service-specific least-privilege permissions |
+
+---
+
+## 13. Official Microsoft References
 
 - [Microsoft Cloud Adoption Framework for Azure](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/)
 - [What is an Azure Landing Zone?](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/)
