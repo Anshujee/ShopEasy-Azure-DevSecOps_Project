@@ -52,6 +52,14 @@ As an organization grows to operate multiple applications (e.g., ShopEasy, HR, F
 
 An **Azure management group** is a governance container used to organize subscriptions and apply common policies and access controls across them.
 
+**Real-Life Example:**  
+Suppose your organization has 100 Azure subscriptions, and your security team introduces three requirements:
+- Azure resources must be deployed only in approved regions.
+- Resources must follow mandatory tagging standards.
+- Public access to storage accounts must be restricted.
+
+Instead of manually configuring these policies in all 100 subscriptions, you can assign appropriate Azure policies at a management group scope. Subscriptions underneath that management group inherit the applicable policies.
+
 | Characteristic | Description |
 |---|---|
 | **Purpose** | Centralized governance |
@@ -88,7 +96,15 @@ flowchart TD
 
 - **Tenant Root Management Group:** Highest level; policies here affect the entire tenant—use extreme caution.
 - **Platform Management Group:** Houses `Connectivity` (regional hubs, firewalls, gateways, shared DNS), `Management` (centralized monitoring/operations), and `Identity`.
-- **Landing Zones Management Group:** Houses application workload subscriptions, typically split into `Corp` (internal corporate connectivity) and `Online` (internet-facing websites/APIs). These are governance archetypes, not simple subnet labels.
+- **Landing Zones Management Group:** Houses application workload subscriptions, typically split into `Corp` and `Online`:
+
+| Corp | Online |
+|---|---|
+| Workloads requiring corporate connectivity | Workloads with internet-facing requirements |
+| Internal enterprise applications | Public websites and APIs |
+| Example: Internal HR portal | Example: E-commerce website |
+
+*(These are governance archetypes, not simply labels for private and public subnets. The correct placement depends on the organization's connectivity and policy requirements.)*
 - **Sandbox Management Group:** Controlled experimentation and PoCs (with security and cost controls).
 - **Decommissioned Management Group:** Subscriptions being retired or decommissioned.
 
@@ -96,7 +112,10 @@ flowchart TD
 
 ## 6. What is an Azure Subscription?
 
-An **Azure subscription** is a logical container for Azure resources that provides boundaries for resource management, access control, service quotas, and cost tracking. Separating subscriptions reduces the **blast radius** of accidental deployments or deletions.
+An **Azure subscription** is a logical container for Azure resources that provides boundaries for resource management, access control, service quotas, and cost tracking.
+
+**Why enterprises use multiple subscriptions:**  
+Suppose ShopEasy has only one subscription containing `DEV`, `UAT`, and `PROD` resources. A DevOps engineer accidentally runs a deployment or deletion operation against the wrong environment. Depending on their permissions, production resources could be affected. Separate subscriptions, combined with properly scoped access and automation, help reduce this risk (**reducing the blast radius**).
 
 ### 6.1 Single Subscription vs. Multiple Subscriptions
 
@@ -149,7 +168,14 @@ Resources should be grouped by **ownership, purpose, and lifecycle** (e.g., rede
 | `rg-shopeasy-prod-app-sin` | DR application hosting | South India |
 | `rg-shopeasy-prod-data-sin` | DR data resources | South India |
 
-> **Naming & Location Note:** A resource group's location stores its metadata; it does not automatically restrict resources inside it to that region (use Azure Policy for regional enforcement).
+> **Understanding our naming convention (`rg-shopeasy-prod-app-cin`):**  
+> - `rg`: Resource group  
+> - `shopeasy`: Workload / application  
+> - `prod`: Environment  
+> - `app`: Purpose / tier  
+> - `cin`: Region (Central India)  
+>
+> A resource group's location stores its metadata; it does not automatically restrict resources inside it to that region (use Azure Policy for regional enforcement).
 
 ---
 
@@ -163,7 +189,16 @@ Policies assigned at higher scopes inherit downward, and lower-level assignments
 
 ## 9. Subscription Vending
 
-**Subscription vending** is a standardized, often automated onboarding workflow (request → review → create/allocate → place in MG → apply Policy/RBAC → configure networking/budgets/monitoring → handover). Building a full vending solution is out of scope for ShopEasy since subscriptions already exist, but we will study the workflow.
+**Subscription vending** is a standardized, often automated process through which application teams request and receive governed Azure subscriptions:
+1. Application team submits a subscription request.
+2. Platform and finance teams review the requirements.
+3. Subscription is created or allocated.
+4. Subscription is placed under the appropriate management group.
+5. Required governance policies and RBAC are applied.
+6. Networking, budgets, and monitoring are configured as required.
+7. Subscription is handed over to the application team.
+
+Large organizations often automate this using Terraform, Bicep, pipelines, and internal request systems. Building a complete vending solution is outside our current implementation scope because our subscriptions already exist, but we will learn the concept and its automation workflow.
 
 ---
 
