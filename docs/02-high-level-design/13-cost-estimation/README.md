@@ -5,15 +5,32 @@
 **Status:** Pending detailed design  
 **Baseline:** `REQ-26`
 
-## Objective
+---
+
+## 1. Objective
+
 Validate that the proposed ShopEasy architecture operates within the approved personal learning budget.
 
-## Budget Targets
-- **Preferred monthly operating range:** \$30–\$50 USD
-- **Review threshold:** \$75 USD
-- **Maximum ceiling:** \$130 USD
+| Budget Tier | Monthly Target (USD) |
+|---|---|
+| **Preferred Operating Range** | \$30 – \$50 |
+| **Review Threshold** | \$75 |
+| **Maximum Ceiling** | \$130 |
 
-## Scope
-- Azure Pricing Calculator estimates per environment (`Platform`, `DEV`, `UAT`, `PROD`, `PROD DR`)
-- Cost-conscious lab controls (on-demand `DEV`/`UAT`, temporary labs for Azure Firewall/App Gateway)
-- Azure Cost Management budgets and alerts (50%, 80%, 100%)
+*(Planning targets, not automatic Azure spending caps.)*
+
+---
+
+## 2. Cost Control Strategies
+
+- **On-Demand Non-Prod:** Deploy `DEV` and `UAT` on-demand via Terraform and destroy/deallocate when not actively learning.
+- **Temporary Labs for Expensive Services:** Deploy Azure Firewall, Application Gateway, VPN Gateway, and AKS only for targeted lab exercises, then tear down.
+- **Telemetry Controls:** 30-day Log Analytics retention, selective diagnostic categories, and Application Insights sampling.
+- **Budgets & Alerts:** Azure Cost Management budgets at 50%, 80%, and 100% thresholds.
+
+---
+
+## 3. Official Microsoft References
+
+- [Azure Pricing Calculator](https://azure.microsoft.com/en-us/pricing/calculator/)
+- [Create and manage Azure budgets](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)

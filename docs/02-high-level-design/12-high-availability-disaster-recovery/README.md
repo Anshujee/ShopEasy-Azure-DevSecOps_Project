@@ -5,11 +5,37 @@
 **Status:** Pending detailed design  
 **Baseline:** `REQ-06`, `REQ-13`, `REQ-14`
 
-## Objective
-Meet ShopEasy's **99% monthly availability** target and **Active-Passive DR** objectives (**RPO: 30 minutes**, **RTO: 2 hours**) across `Central India` (Primary) and `South India` (DR).
+---
 
-## Scope
-- Regional failover architecture (Active-Passive)
-- Database replication and backup/restore strategy
-- Storage geo-redundancy and DR spoke readiness (`10.40.0.0/16`)
-- Failover runbooks and DR testing cadence
+## 1. Objective
+
+Meet ShopEasy's **99% monthly availability** target (max 7h 12m downtime/30 days) and **Active-Passive DR** objectives:
+- **RPO (Recovery Point Objective):** 30 minutes
+- **RTO (Recovery Time Objective):** 2 hours
+
+---
+
+## 2. Active-Passive Regional Architecture
+
+```mermaid
+flowchart LR
+    CIN["Central India (Primary - Active)<br/>PROD Spoke (10.30.0.0/16)<br/>App + Azure SQL + Storage"] -.->|"Geo-Replication / Backups<br/>(RPO <= 30m)"| SIN["South India (DR - Passive)<br/>PROD DR Spoke (10.40.0.0/16)<br/>Standby App + Replica"]
+```
+
+---
+
+## 3. Component-Level Resilience
+
+| Component | High Availability (In-Region) | Disaster Recovery (Cross-Region) |
+|---|---|---|
+| **Compute** | Multiple instances + health probes | Standby deployment in `South India` via Terraform/CI-CD |
+| **Azure SQL** | Built-in PaaS HA + automated backups | Active geo-replication / failover group to `South India` |
+| **Blob Storage** | LRS / ZRS | GRS / RA-GRS to `South India` |
+| **Monitoring** | Central India LAW | Secondary-region monitoring/alerting resilience |
+
+---
+
+## 4. Official Microsoft References
+
+- [Azure SQL business continuity](https://learn.microsoft.com/en-us/azure/azure-sql/database/business-continuity-high-availability-disaster-recovery-hadr-overview)
+- [Azure Storage redundancy](https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy)
