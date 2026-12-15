@@ -474,10 +474,163 @@ For ShopEasy, we will use **separate Azure DevOps service connections and deploy
 
 ---
 
-## 13. Official Microsoft References
+## 13. Design Area 3 — Management Group and Subscription Organization
+
+### 13.1 Understanding Azure Resource Organization
+As an organization grows to operate multiple applications (e.g., ShopEasy, HR, Finance, Inventory, Customer Support), deploying thousands of resources without structure makes security, permissions, policies, and cost tracking unmanageable.
+
+| Organizational Structure | Azure Equivalent |
+|---|---|
+| Entire organization | Microsoft Entra tenant |
+| Corporate headquarters | Tenant root management group |
+| Business divisions | Management groups |
+| Departmental projects & budgets | Subscriptions |
+| Individual project teams | Resource groups |
+| Computers, equipment & tools | Azure resources |
+
+### 13.2 What is an Azure Management Group?
+An **Azure management group** is a governance container used to organize subscriptions and apply common policies and access controls across them.
+
+| Characteristic | Description |
+|---|---|
+| **Purpose** | Centralized governance |
+| **Cost** | No additional charge for management groups themselves |
+| **Hierarchy** | Supports nested management groups |
+| **Policy inheritance** | Applicable policies flow down the hierarchy |
+| **RBAC inheritance** | Role assignments can inherit downward |
+| **Regional dependency** | Management groups are not regional resources |
+| **Resource deployment** | Workloads are deployed into subscriptions, not directly into management groups |
+
+> **Note:** Management groups are primarily **governance boundaries**, not network isolation boundaries.
+
+### 13.3 Enterprise Azure Landing Zone Management Group Architecture
+Microsoft provides a reference management group hierarchy as part of its Azure Landing Zone guidance:
+
+```mermaid
+flowchart TD
+    Root["Tenant Root Group"] --> Org["Organization Root"]
+    Org --> Platform["Platform"]
+    Org --> LZ["Landing Zones"]
+    Org --> Sandbox["Sandbox"]
+    Org --> Decomm["Decommissioned"]
+
+    Platform --> Conn["Connectivity<br/><i>Hubs, Firewalls, DNS</i>"]
+    Platform --> Mgmt["Management<br/><i>Centralized Monitoring</i>"]
+    Platform --> Id["Identity<br/><i>Shared Identity</i>"]
+
+    LZ --> Corp["Corp<br/><i>Internal enterprise apps</i>"]
+    LZ --> Online["Online<br/><i>Internet-facing apps (e.g., ShopEasy)</i>"]
+```
+
+- **Tenant Root Management Group:** Highest level; policies here affect the entire tenant—use extreme caution.
+- **Platform Management Group:** Houses `Connectivity` (regional hubs, firewalls, gateways, shared DNS), `Management` (centralized monitoring/operations), and `Identity`.
+- **Landing Zones Management Group:** Houses application workload subscriptions, typically split into `Corp` (internal corporate connectivity) and `Online` (internet-facing websites/APIs). These are governance archetypes, not simple subnet labels.
+- **Sandbox Management Group:** Controlled experimentation and PoCs (with security and cost controls).
+- **Decommissioned Management Group:** Subscriptions being retired or decommissioned.
+
+### 13.4 What is an Azure Subscription?
+An **Azure subscription** is a logical container for Azure resources that provides boundaries for resource management, access control, service quotas, and cost tracking. Separating subscriptions reduces the **blast radius** of accidental deployments or deletions.
+
+#### Single Subscription vs. Multiple Subscriptions
+
+| Comparison | Single Subscription | Multiple Subscriptions |
+|---|---|---|
+| **Administration** | Simpler | More complex |
+| **Environment isolation** | Resource group and network based | Stronger administrative separation |
+| **Cost tracking** | Tags and resource groups | Separate subscription-level tracking |
+| **Azure Policy** | Common subscription policies | Environment-specific assignments possible |
+| **Service quotas** | Shared subscription quotas | Separate quotas where applicable |
+| **Blast radius** | Potentially larger | Can be reduced |
+| **Enterprise suitability** | Small workloads and labs | Larger production environments |
+
+*(Additional subscriptions do not carry a recurring subscription fee, though duplicating infrastructure across them increases expenditure.)*
+
+#### Three Subscription Strategies for ShopEasy
+
+| Architecture | Subscription Count | Primary Advantage |
+|---|---|---|
+| **Enterprise reference** | 5–6 (platform + per-environment) | Dedicated platform and environment boundaries |
+| **Balanced (Recommended)** | 3 (Platform, Nonprod, Prod) | Production isolation with simpler administration |
+| **Cost-conscious learning** | 1 (logical RG/network/state separation) | Simplified setup and administration |
+
+> **Recommendation:** Use the enterprise architecture as our learning reference and adopt the **Balanced (3-subscription) model** for practical deployment if existing subscriptions and permissions support it.
+
+### 13.5 Resource Group Organization
+Resources should be grouped by **ownership, purpose, and lifecycle** (e.g., redeploying `DEV` must never risk deleting shared hub networking).
+
+| Resource Group Name | Purpose | Region |
+|---|---|---|
+| `rg-platform-network-cin` | Primary hub networking | Central India |
+| `rg-platform-network-sin` | Secondary hub networking | South India |
+| `rg-platform-monitoring-cin` | Shared monitoring resources | Central India |
+| `rg-shopeasy-dev-network-cin` | `DEV` spoke networking | Central India |
+| `rg-shopeasy-dev-app-cin` | `DEV` application hosting | Central India |
+| `rg-shopeasy-dev-data-cin` | `DEV` database and storage | Central India |
+| `rg-shopeasy-dev-security-cin` | `DEV` security resources | Central India |
+| `rg-shopeasy-uat-network-cin` | `UAT` spoke networking | Central India |
+| `rg-shopeasy-uat-app-cin` | `UAT` application hosting | Central India |
+| `rg-shopeasy-uat-data-cin` | `UAT` database and storage | Central India |
+| `rg-shopeasy-uat-security-cin` | `UAT` security resources | Central India |
+| `rg-shopeasy-prod-network-cin` | `PROD` spoke networking | Central India |
+| `rg-shopeasy-prod-app-cin` | `PROD` application hosting | Central India |
+| `rg-shopeasy-prod-data-cin` | `PROD` database and storage | Central India |
+| `rg-shopeasy-prod-security-cin` | `PROD` security resources | Central India |
+| `rg-shopeasy-prod-network-sin` | DR spoke networking | South India |
+| `rg-shopeasy-prod-app-sin` | DR application hosting | South India |
+| `rg-shopeasy-prod-data-sin` | DR data resources | South India |
+
+> **Naming & Location Note:** A resource group's location stores its metadata; it does not automatically restrict resources inside it to that region (use Azure Policy for regional enforcement).
+
+### 13.6 Azure Policy Inheritance & Troubleshooting
+Policies assigned at higher scopes inherit downward, and lower-level assignments do not override more restrictive inherited policies.
+- **Example:** Organization MG (approved regions) → Landing Zones MG (mandatory tags) → `PROD` Subscription (no public storage access).
+- **DevOps Scenario:** If Terraform fails with `RequestDisallowedByPolicy`, inspect the inherited policy and update the Terraform configuration to comply—do not simply disable the policy.
+
+### 13.7 Subscription Vending
+**Subscription vending** is a standardized, often automated onboarding workflow (request → review → create/allocate → place in MG → apply Policy/RBAC → configure networking/budgets/monitoring → handover). Building a full vending solution is out of scope for ShopEasy since subscriptions already exist, but we will study the workflow.
+
+### 13.8 Proposed ShopEasy Resource Organization (Balanced 3-Subscription Model)
+
+```mermaid
+flowchart LR
+    subgraph Balanced["ShopEasy Balanced Three-Subscription Model"]
+        Plat["Platform Subscription<br/><i>Regional hubs (CIN & SIN),<br/>shared connectivity, DNS & monitoring</i>"]
+        NonProd["Nonproduction Subscription<br/><i>DEV & UAT with separate networks,<br/>RGs & deployment identities</i>"]
+        Prod["Production Subscription<br/><i>Central India PROD workload &<br/>South India DR workload</i>"]
+    end
+```
+
+*(Both Central India and South India resources can reside in the same Production subscription; a separate DR subscription is not required. Existing management group names and subscription availability still require assessment via Portal/CLI/PowerShell before LLD.)*
+
+### 13.9 Proposed Architectural Decisions — Design Area 3 (Resource Organization)
+
+| Decision ID | Architectural Decision |
+|---|---|
+| `RO-01` | Reuse the existing Microsoft Entra tenant |
+| `RO-02` | Reuse and assess existing management groups |
+| `RO-03` | Avoid unnecessary changes to organization-wide governance |
+| `RO-04` | Maintain separate platform and workload responsibilities |
+| `RO-05` | Prefer dedicated `PROD` subscription isolation |
+| `RO-06` | Consider a shared nonproduction subscription for `DEV` and `UAT` |
+| `RO-07` | Prefer a dedicated platform subscription for shared services |
+| `RO-08` | Separate resource groups according to purpose and lifecycle |
+| `RO-09` | Follow standardized naming and tagging conventions |
+| `RO-10` | Review inherited policies before Terraform deployments |
+| `RO-11` | Maintain environment-specific Terraform states and deployment identities |
+| `RO-12` | Use the existing production subscription for both primary and DR resources where appropriate |
+| `RO-13` | Learn subscription vending without building an unnecessary enterprise-wide solution |
+
+---
+
+## 14. Official Microsoft References
 
 - [Microsoft Cloud Adoption Framework for Azure](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/)
 - [What is an Azure Landing Zone?](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/)
 - [Azure Landing Zone design areas](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-areas)
 - [Azure Landing Zone — Billing and Microsoft Entra tenant design area](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/azure-billing-and-microsoft-entra-id-tenants)
 - [Azure Cost Management and Billing](https://learn.microsoft.com/en-us/azure/cost-management-billing/)
+- [Azure Landing Zone resource organization](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-organization)
+- [Azure Management Groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview)
+- [Azure subscription vending](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/subscription-vending)
+- [Azure Resource Manager overview](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/overview)
+- [Azure Policy overview](https://learn.microsoft.com/en-us/azure/governance/policy/overview)
