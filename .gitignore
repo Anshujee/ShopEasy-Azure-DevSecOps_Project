@@ -2,6 +2,10 @@
 .terraform/
 *.tfstate
 *.tfstate.*
+tfplan
+*.tfplan
+*.plan
+tfplan.json
 crash.log
 crash.*.log
 *.tfvars
@@ -12,8 +16,9 @@ override.tf.json
 *_override.tf.json
 .terraformrc
 terraform.rc
+# Note: Commit .terraform.lock.hcl for reproducible provider versions (AUT-05)
 
-# Secrets & Environment
+# Secrets, Credentials & Environment
 .env
 .env.*
 *.pem
@@ -21,6 +26,11 @@ terraform.rc
 *.pfx
 *.p12
 *.publishsettings
+*.secret
+*.secrets
+.azure/
+*.kubeconfig
+kubeconfig
 secrets/
 
 # .NET

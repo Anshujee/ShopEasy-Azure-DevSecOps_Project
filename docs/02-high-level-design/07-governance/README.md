@@ -2,18 +2,19 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
+**Status:** Approved architectural baseline (HLD-02, 17 December 2026); policy/lock validation pending LLD  
 **Objective:** Establish a standardized, secure, compliant, and cost-controlled Azure environment.
 
 | Design Area | Status |
 |---|---|
-| 1. Azure billing and Microsoft Entra tenant | Reviewed |
-| 2. Identity and access management | Reviewed |
-| 3. Management group and subscription organization | Reviewed |
-| 4. Network topology and connectivity | Reviewed |
-| 5. Security | Reviewed |
-| 6. Management | Reviewed |
-| 7. Governance | In progress |
-| 8. Platform automation and DevOps | Pending |
+| 1. Azure billing and Microsoft Entra tenant | Approved baseline |
+| 2. Identity and access management | Approved baseline |
+| 3. Management group and subscription organization | Approved baseline |
+| 4. Network topology and connectivity | Approved baseline |
+| 5. Security | Approved baseline |
+| 6. Management | Approved baseline |
+| 7. Governance | Approved baseline |
+| 8. Platform automation and DevOps | Approved baseline |
 
 ---
 
@@ -129,7 +130,7 @@ flowchart LR
 
 - **Initiatives (Policy Set Definitions):** Group related policies (e.g., *ShopEasy Security Baseline*, *ShopEasy Resource Consistency*, *ShopEasy Monitoring Baseline*).
 - **Inheritance:** Policies assigned at higher scopes (Management Group → Subscription → Resource Group) inherit downward; child scopes cannot override restrictive parent policies.
-- **Exclusions (`notScopes`) vs. Exemptions (`Waiver` / `Mitigated`):** Use documented, time-bound exemptions for approved business exceptions—never create permanent exceptions just to make Terraform pass.
+- **Exclusions (`notScopes`) vs. Exemptions (`Waiver` / `Mitigated`):** Use documented, time-bound exemptions recording **owner, rationale, and expiry date** for approved business exceptions—never create permanent exceptions just to make Terraform pass.
 - **Remediation Tasks:** Correct existing noncompliant resources for `Modify` and `DeployIfNotExists` policies. *(Avoid Terraform vs. Azure Policy drift by clearly defining which tool owns tags/properties.)*
 
 ### Phased Enterprise Policy Rollout Strategy
@@ -153,7 +154,7 @@ flowchart LR
 | `CanNotDelete` | Allowed* | Allowed* | Blocked |
 | `ReadOnly` | Allowed* | Blocked | Blocked |
 
-*(Locks protect management-plane operations, not data-plane operations. `ReadOnly` can interfere with services using management-plane POST requests.)*
+*(Locks are safeguards—not a replacement for RBAC, backup, or change control. They protect management-plane operations, not data-plane operations. `ReadOnly` can interfere with services using management-plane POST requests; always verify inheritance and recovery implications before applying locks.)*
 
 - **Proposed ShopEasy Lock Strategy:** `CanNotDelete` on Production SQL, Storage, Key Vault, Log Analytics, Terraform state storage, and selective shared hub networking; `DEV` and `UAT` generally unlocked for controlled learning/cleanup.
 
@@ -161,8 +162,9 @@ flowchart LR
 
 ## 10. Azure Naming Conventions & Tagging Strategy
 
-- **Naming Pattern:** `<abbreviation>-shopeasy-<env>-<region>-<instance>` (e.g., `vnet-shopeasy-prod-cin-001`, `stshopeasyprodcin001` without hyphens for Storage/ACR).
-- **Mandatory Tags:** `Application`, `Environment`, `Owner`, `CostCenter`, `ManagedBy` (plus recommended `Criticality`, `DataClassification`, `BusinessUnit`, `BackupRequired`, `ExpiryDate`).
+- **Naming Pattern:** `<abbreviation>-shopeasy-<env>-<region>-<instance>` (e.g., `rg-shopeasy-dev-cin-001`, `vnet-shopeasy-prod-cin-001`, `stshopeasyprodcin001` without hyphens for Storage/ACR; optional `<tier>` segment where split by lifecycle, finalized in LLD).
+- **Mandatory Tags (`REQ-28`):** `Application`, `Environment`, `Owner`, `CostCenter`, `ManagedBy`
+- **Recommended / Conditional Tags (HLD-02 Section 6):** `Criticality`, `DataClassification`, `Project`, `BackupRequired`, `ExpiryDate` (for temporary labs).
 - **Tag Inheritance:** Azure resources do **not** automatically inherit tags from resource groups; use Terraform `locals.common_tags` or Azure Policy `Modify`.
 
 ---

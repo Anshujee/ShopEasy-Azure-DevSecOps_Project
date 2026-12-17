@@ -1,19 +1,20 @@
 # ShopEasy — HLD-02 (Design Area 5): Security
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
-**Phase:** High-Level Design  
+**Phase:** High-Level Design (Design Area 5: Security; see [Design Areas 1–2 IAM](../02-azure-landing-zone/design-areas-1-2-iam-reference.md) and [Design Area 7 Governance](../07-governance/README.md))  
+**Status:** Approved architectural baseline (HLD-02, 17 December 2026); tool selection & thresholds pending LLD  
 **Objective:** Design a secure Azure environment following enterprise security best practices.
 
 | Design Area | Status |
 |---|---|
-| 1. Azure billing and Microsoft Entra tenant | Approved |
-| 2. Identity and access management | Approved |
-| 3. Management group and subscription organization | Reviewed |
-| 4. Network topology and connectivity | Reviewed |
-| 5. Security | In progress |
-| 6. Management | Pending |
-| 7. Governance | Pending |
-| 8. Platform automation and DevOps | Pending |
+| 1. Azure billing and Microsoft Entra tenant | Approved baseline |
+| 2. Identity and access management | Approved baseline |
+| 3. Management group and subscription organization | Approved baseline |
+| 4. Network topology and connectivity | Approved baseline |
+| 5. Security | Approved baseline |
+| 6. Management | Approved baseline |
+| 7. Governance | Approved baseline |
+| 8. Platform automation and DevOps | Approved baseline |
 
 ---
 
@@ -337,7 +338,7 @@ Because ShopEasy is a Docker-based microservices application, container security
 | Dependabot | Dependency vulnerability updates when using supported GitHub repositories |
 | Microsoft Defender for Containers | Supported cloud container and Kubernetes security capabilities |
 
-We will select a practical combination rather than unnecessarily implementing multiple tools with identical responsibilities.
+We will select a practical combination after evaluating overlapping capabilities, licensing, cost, maintenance, and pipeline compatibility rather than unnecessarily implementing every candidate tool. In LLD, we will define explicit **severity thresholds, exception workflows (with owners and expiry dates), and remediation SLAs**, recognizing that **pipeline checks do not replace Azure Policy or runtime security controls** (defense in depth).
 
 ### Kubernetes Security Controls
 When we reach our AKS implementation, we will learn the following concepts *(AKS-specific design candidates; final hosting platform remains undecided)*:

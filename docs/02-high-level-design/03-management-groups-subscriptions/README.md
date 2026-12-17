@@ -1,9 +1,9 @@
 # ShopEasy — HLD-02 (Design Area 3): Management Group and Subscription Organization
 
-**Date:** 14 December 2026  
-**Version:** 1.0  
-**Status:** In progress  
-**Baseline:** Approved ShopEasy Requirements v1.0 (`REQ-01`–`REQ-30`), HLD-01 (WAF), and HLD-02 (Azure Landing Zones)
+**Date:** 14 December 2026 (Aligned with HLD-02 Baseline, 17 December 2026)  
+**Version:** 1.1  
+**Status:** Approved architectural baseline (part of HLD-02); LLD and tenant inspection pending  
+**Baseline:** Approved ShopEasy Requirements v1.0 (`REQ-01`–`REQ-30`), HLD-01 (WAF), and [HLD-02 (Azure Landing Zone Architecture)](../02-azure-landing-zone/README.md)
 
 ---
 
@@ -168,14 +168,22 @@ Resources should be grouped by **ownership, purpose, and lifecycle** (e.g., rede
 | `rg-shopeasy-prod-app-sin` | DR application hosting | South India |
 | `rg-shopeasy-prod-data-sin` | DR data resources | South India |
 
-> **Understanding our naming convention (`rg-shopeasy-prod-app-cin`):**  
+> **Understanding our naming convention (`rg-shopeasy-<env>-<tier>-<region>-001` vs. `rg-shopeasy-dev-cin-001`):**  
 > - `rg`: Resource group  
 > - `shopeasy`: Workload / application  
-> - `prod`: Environment  
-> - `app`: Purpose / tier  
-> - `cin`: Region (Central India)  
+> - `<env>`: Environment (`dev`, `uat`, `prod`)  
+> - `<tier>` *(optional when splitting by lifecycle)*: Purpose / tier (`app`, `data`, `network`, `security`)  
+> - `<region>`: Region code (`cin` = Central India, `sin` = South India)  
+> - `<instance>` *(recommended in HLD-02 / Design Area 7)*: Instance number (`001`)  
 >
-> A resource group's location stores its metadata; it does not automatically restrict resources inside it to that region (use Azure Policy for regional enforcement).
+> The final convention will be locked in LLD after verifying Azure naming restrictions and organizational standards. A resource group's location stores its metadata; it does not automatically restrict resources inside it to that region (use Azure Policy for regional enforcement).
+
+### 7.1 Pre-LLD Tenant & Subscription Checks (HLD-02 Section 4)
+Before finalizing subscription placement or creating platform resources, verify:
+- Tenant and subscription ownership and billing arrangement.
+- Required IAM permissions, service quotas, and Azure resource provider registrations.
+- Regional service availability and any organizational region or SKU restrictions.
+- Budget access and alert notification recipients.
 
 ---
 

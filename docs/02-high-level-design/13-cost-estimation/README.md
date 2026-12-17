@@ -2,8 +2,8 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
-**Status:** Pending detailed design  
-**Baseline:** `REQ-26`
+**Status:** Cost guardrails aligned with HLD-02 (17 Dec 2026); SKU-level estimate pending LLD  
+**Baseline:** `REQ-26`, `REQ-27`, [HLD-02 Section 14](../02-azure-landing-zone/README.md)
 
 ---
 
@@ -21,12 +21,14 @@ Validate that the proposed ShopEasy architecture operates within the approved pe
 
 ---
 
-## 2. Cost Control Strategies
+## 2. Cost Control Strategies (HLD-02 Section 14)
 
-- **On-Demand Non-Prod:** Deploy `DEV` and `UAT` on-demand via Terraform and destroy/deallocate when not actively learning.
+- **Smallest Practical SKUs & No Always-On Waste:** Start with minimal viable SKUs and avoid unnecessary always-on compute.
+- **On-Demand Non-Prod & Scheduling:** Schedule `DEV` and `UAT` compute where suitable, create temporary learning environments only when needed, and clean them up only through an approved cleanup process. **Never destroy production resources for cost savings.**
 - **Temporary Labs for Expensive Services:** Deploy Azure Firewall, Application Gateway, VPN Gateway, and AKS only for targeted lab exercises, then tear down.
+- **Estimate Before Scaling:** Prepare service-by-service cost estimates before increasing capacity or adding services; include **storage, networking, logs, databases, registries, public IPs, and compute** in all reviews.
 - **Telemetry Controls:** 30-day Log Analytics retention, selective diagnostic categories, and Application Insights sampling.
-- **Budgets & Alerts:** Azure Cost Management budgets at 50%, 80%, and 100% thresholds.
+- **Budgets & Alerts:** Azure Cost Management budgets at 50%, 80%, and 100% thresholds (USD 50, USD 75, USD 130).
 
 ---
 

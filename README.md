@@ -13,22 +13,24 @@ Production-grade Azure & DevOps reference architecture and learning project for 
 | Directory | Purpose |
 |---|---|
 | `docs/01-requirements/` | Approved business, technical, security, and cost requirements (`v1.0`) |
-| `docs/02-high-level-design/` | 14-module High-Level Design (WAF, Landing Zone, Networking, Compute, Data, Security, DR, CI/CD, Cost) |
-| `docs/03-low-level-design/` | Detailed implementation specifications per domain |
+| `docs/02-high-level-design/` | High-Level Design modules (`01` WAF, `02` Azure Landing Zone baseline & Design Areas 3–8, `09`–`14` workload, data, DR, cost & sign-off) |
+| `docs/03-low-level-design/` | Detailed implementation specifications and pre-LLD verification |
 | `docs/architecture-decisions/` | Architecture Decision Records (ADRs) |
 | `docs/daily-learning/` | Daily learning logs, commands, troubleshooting, and takeaways |
-| `architecture/` | HLD, LLD, network, and disaster recovery diagrams |
-| `application/` | React frontend, .NET 10 LTS backend services, and tests |
-| `terraform/` | Remote state bootstrap, reusable modules, and `dev` / `uat` / `prod` environments |
-| `pipelines/` | Azure DevOps YAML pipelines and reusable templates |
-| `scripts/` | PowerShell, Bash, and automation helper scripts |
-| `monitoring/` | Azure Monitor, Prometheus, Grafana, and alert rules |
-| `security/` | Azure Policy definitions and RBAC matrices |
-| `testing/` | Infrastructure, performance (JMeter), security, and DR test suites |
-| `runbooks/` | Operational runbooks for deployment, rollback, incidents, and DR |
+| `docs/meeting-notes/` | Stakeholder reviews, design discussions, and decision notes |
+| `application/` | React frontend, .NET 10 LTS backend services (`frontend/`, `backend/`, `tests/`) |
+| `terraform/` | Remote state `bootstrap/`, `platform/` (`governance/`, `networking/`), reusable `modules/`, and `environments/` (`dev`, `uat`, `prod`, `prod-dr`) |
+| `pipelines/` | Azure DevOps YAML pipelines (`infrastructure/`, `application/`, `templates/`) |
+| `scripts/` | `powershell/`, `bash/`, and `automation/` helper scripts |
+| `monitoring/` | `azure-monitor/`, `prometheus/`, and `grafana/` dashboards and alert rules |
+| `security/` | `azure-policy/`, `rbac/`, `threat-model/`, and `scanning/` configurations |
+| `testing/` | `infrastructure/`, `performance/` (JMeter), and `security/` test suites |
+| `runbooks/` | Operational runbooks (`deployment/`, `rollback/`, `terraform-state-recovery/`, `incident-management/`, `disaster-recovery/`) |
 
 ## Current Progress
 
 - [x] **Phase 1 — Requirements Baseline (`v1.0`)**: [docs/01-requirements/README.md](docs/01-requirements/README.md)
 - [x] **Phase 2 — HLD-01 (Azure Well-Architected Framework)**: [docs/02-high-level-design/01-well-architected-framework/README.md](docs/02-high-level-design/01-well-architected-framework/README.md)
-- [ ] **Phase 2 — HLD-02 (Azure Landing Zone & CAF)**: Next up
+- [x] **Phase 2 — HLD-02 (Azure Landing Zone Architecture — Approved Baseline, 17 Dec 2026)**: [docs/02-high-level-design/02-azure-landing-zone/README.md](docs/02-high-level-design/02-azure-landing-zone/README.md)
+- [x] **Phase 2 — HLD-02 Design Areas 3–8 & HLD-09–HLD-14**: [docs/02-high-level-design/](docs/02-high-level-design/14-final-architecture/README.md) (consolidated under HLD-02; LLD validation pending)
+- [ ] **Phase 3 — Pre-LLD Inspection & Low-Level Design (LLD)**: [docs/03-low-level-design/README.md](docs/03-low-level-design/README.md) — Next up

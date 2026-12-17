@@ -2,8 +2,8 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
-**Status:** Pending detailed design  
-**Baseline:** `REQ-08`, `REQ-11`, `REQ-12`, `REQ-14`
+**Status:** Baseline direction aligned with HLD-02 (17 Dec 2026); SKU/tier & DR validation pending LLD  
+**Baseline:** `REQ-08`, `REQ-11`, `REQ-12`, `REQ-14`, [HLD-02 Section 12](../02-azure-landing-zone/README.md)
 
 ---
 
@@ -23,10 +23,12 @@ Design secure, resilient, and private data persistence for ShopEasy's relational
 
 ---
 
-## 3. Passwordless & Private Access Pattern
+## 3. Sizing, Redundancy & DR Guardrails (HLD-02 Section 12)
 
+- **Azure SQL Capacity:** ~1 GB initial data size with an initial growth ceiling of ~5 GB; service tier, backup redundancy, and geo-replication/failover will be selected in LLD to meet **RPO 30 minutes** and **RTO 2 hours**.
+- **LRS Warning:** A low-cost **LRS** redundancy option applies only to local storage redundancy and **must not be treated as a finalized Azure SQL DR design**—it does not provide regional database disaster recovery. The lowest-cost option is not acceptable if it cannot meet recovery objectives.
 - **Authentication:** System/User-assigned **Managed Identities** (no hardcoded connection strings or storage keys).
-- **Network:** All data-plane traffic stays on the private VNet via **Private Endpoints** and **Private DNS Zones**.
+- **Network:** All data-plane traffic stays on the private VNet via **Private Endpoints** (`public_network_access_enabled = false`) and **Private DNS Zones**.
 
 ---
 

@@ -2,18 +2,19 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
+**Status:** Approved architectural baseline (HLD-02, 17 December 2026); module interfaces & YAML pending LLD  
 **Objective:** Design a secure, scalable, reusable, and automated infrastructure deployment platform.
 
 | Design Area | Status |
 |---|---|
-| 1. Azure billing and Microsoft Entra tenant | Reviewed |
-| 2. Identity and access management | Reviewed |
-| 3. Management group and subscription organization | Reviewed |
-| 4. Network topology and connectivity | Reviewed |
-| 5. Security | Reviewed |
-| 6. Management | Reviewed |
-| 7. Governance | Reviewed |
-| 8. Platform automation and DevOps | In progress |
+| 1. Azure billing and Microsoft Entra tenant | Approved baseline |
+| 2. Identity and access management | Approved baseline |
+| 3. Management group and subscription organization | Approved baseline |
+| 4. Network topology and connectivity | Approved baseline |
+| 5. Security | Approved baseline |
+| 6. Management | Approved baseline |
+| 7. Governance | Approved baseline |
+| 8. Platform automation and DevOps | Approved baseline |
 
 ---
 
@@ -120,8 +121,9 @@ A **Terraform module** packages reusable infrastructure (`main.tf`, `variables.t
 
 ## 7. Environment Separation, Blast Radius & Bootstrapping
 
-- **Recommended Approach:** Reusable modules + separate environment root configurations (`dev/`, `uat/`, `prod/`, `prod-dr/`) + independent state files + scoped deployment identities.
-- **Bootstrapping:** Create the Terraform backend storage account/containers via a dedicated bootstrap process (temporary local state or PowerShell/CLI) before initializing remote state.
+- **Recommended Approach:** Reusable modules + separate environment root configurations (`dev/`, `uat/`, `prod/`, `prod-dr/`, plus `platform/governance/` and `platform/networking/` where justified) + independent state files + scoped deployment identities.
+- **State Boundary Trade-off (HLD-02 Section 11.3):** Exact state count will be finalized in LLD—too few states create a large blast radius, while too many increase dependency and operational complexity. Commit `.terraform.lock.hcl` for reproducible provider versions (`AUT-05`).
+- **Bootstrapping & Backend Protection (HLD-02 Section 11.4):** Create the Terraform backend storage account/containers via a dedicated bootstrap process (approved temporary method) before initializing remote state, and document state migration/recovery. **The ordinary workload pipeline must never be able to destroy the backend it depends on.**
 
 ---
 
@@ -135,8 +137,8 @@ A **Terraform module** packages reusable infrastructure (`main.tf`, `variables.t
 
 ## 9. Azure DevOps Agents & Service Connections
 
-- **Agents:** Microsoft-hosted agents for formatting, validation, compilation, and public scanning; **network-connected / self-hosted agents** for private Terraform backend access, private app deployment, and private testing.
-- **Service Connections:** Use **Workload Identity Federation (WIF)** with separate identities (`sc-shopeasy-platform`, `sc-shopeasy-dev`, `sc-shopeasy-uat`, `sc-shopeasy-prod`, `sc-shopeasy-prod-dr`).
+- **Agents:** Microsoft-hosted agents for formatting, validation, compilation, and public scanning; **network-connected / self-hosted agents** for private Terraform backend access, private app deployment, and private testing. **A Microsoft-hosted agent does not automatically reach a private endpoint; RBAC alone does not solve DNS or network reachability.** Validate private DNS, routing, backend reachability, patching, concurrency, and cost.
+- **Service Connections & Gates:** Use **Workload Identity Federation (WIF)** with separate identities (`sc-shopeasy-platform`, `sc-shopeasy-dev`, `sc-shopeasy-uat`, `sc-shopeasy-prod`, `sc-shopeasy-prod-dr`), authorized only to pipelines that require them. Configure approval checks on **protected Azure DevOps environments/resources** rather than relying solely on editable YAML.
 
 ---
 
@@ -152,8 +154,9 @@ flowchart LR
     S6 --> S7["7. Verify & Handover<br/>(Compliance & monitoring)"]
 ```
 
-- **Build Once, Deploy Multiple Times:** Build and scan the Docker image once, push to ACR, and promote the **same immutable image digest** through `DEV` → `UAT` → `PROD`.
-- **DevSecOps Tools:** `TFLint`, `Checkov`, `Trivy`, `Gitleaks`, `SonarQube`, `Azure Policy`, `Microsoft Defender for Cloud`, `Syft` (SBOM).
+- **Infrastructure Pipeline (9-Step Flow, HLD-02 Section 11.7):** Checkout source → Terraform `fmt` & `validate` → IaC lint & security scan (`TFLint`/`Checkov`) → generate environment-specific plan → publish saved plan securely → protected-environment approval & destructive-change review → apply reviewed saved plan → validate resources → publish results. **Saved plans must be protected, tied to the exact commit and state, regenerated if stale, and never committed to Git (plan files can contain sensitive data).**
+- **Application Pipeline (10-Step Flow, HLD-02 Section 11.8):** Checkout source → build & test frontend/backend → scan source & dependencies → build Docker images → scan images & generate SBOM where selected → push approved images to ACR → deploy & validate `DEV` → promote the **same immutable image digest** to `UAT` → obtain `PROD` approval → deploy & validate `PROD`. Environment-specific config and secrets are injected separately from the immutable artifact.
+- **DevSecOps Tools:** `TFLint`, `Checkov`, `Trivy`, `Gitleaks`, `SonarQube`, `Azure Policy`, `Microsoft Defender for Cloud`, `Syft` (SBOM) — final selection evaluated in LLD to avoid unnecessary overlap.
 
 ---
 
@@ -233,14 +236,14 @@ flowchart LR
 
 ## 15. HLD-02 — Overall Azure Landing Zone Review (8/8)
 
-1. Azure billing and Entra tenant — Reviewed
-2. Identity and access management — Reviewed
-3. Resource organization — Reviewed
-4. Network topology and connectivity — Reviewed
-5. Security — Reviewed
-6. Management — Reviewed
-7. Governance — Reviewed
-8. Platform automation and DevOps — Approval pending
+1. Azure billing and Entra tenant — Approved baseline
+2. Identity and access management — Approved baseline
+3. Resource organization — Approved baseline
+4. Network topology and connectivity — Approved baseline
+5. Security — Approved baseline
+6. Management — Approved baseline
+7. Governance — Approved baseline
+8. Platform automation and DevOps — Approved baseline (`AUT-01`–`AUT-32` in [HLD-02](../02-azure-landing-zone/README.md))
 
 ---
 

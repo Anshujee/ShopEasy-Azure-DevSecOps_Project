@@ -2,18 +2,19 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
+**Status:** Approved architectural baseline (HLD-02, 17 December 2026); alert routing & retention pending LLD  
 **Objective:** Design a centralized monitoring, observability, and operational management architecture.
 
 | Design Area | Status |
 |---|---|
-| 1. Azure billing and Microsoft Entra tenant | Approved |
-| 2. Identity and access management | Approved |
-| 3. Management group and subscription organization | Reviewed |
-| 4. Network topology and connectivity | Reviewed |
-| 5. Security | Approved |
-| 6. Management | In progress |
-| 7. Governance | Pending |
-| 8. Platform automation and DevOps | Pending |
+| 1. Azure billing and Microsoft Entra tenant | Approved baseline |
+| 2. Identity and access management | Approved baseline |
+| 3. Management group and subscription organization | Approved baseline |
+| 4. Network topology and connectivity | Approved baseline |
+| 5. Security | Approved baseline |
+| 6. Management | Approved baseline |
+| 7. Governance | Approved baseline |
+| 8. Platform automation and DevOps | Approved baseline |
 
 ---
 
@@ -62,14 +63,16 @@ Constructing a hospital is only the first step; afterward, someone must continuo
 | Central control room | Monitoring dashboards |
 | Emergency backup generator | Disaster recovery |
 
-For ShopEasy, our management architecture must answer:
-- Is the application currently available?
-- Why is the application responding slowly?
-- Are any containers continuously restarting?
-- Is the database running out of resources?
-- Has an Azure service experienced an outage?
-- Did our latest deployment introduce an issue?
-- Are we exceeding our expected infrastructure costs?
+For ShopEasy, our management architecture must monitor seven core categories (HLD-02 Section 9):
+- **Infrastructure health & capacity:** Is compute/platform healthy and within capacity?
+- **Network connectivity, DNS & endpoint failures:** Are Private Endpoints, Private DNS, and routes resolving properly (`Network Watcher` / diagnostics)?
+- **Application request rate, latency & failures:** Why is an endpoint responding slowly or returning errors?
+- **Database availability, performance, storage & connections:** Is Azure SQL healthy and within DTU/vCore/storage limits?
+- **Security events & policy findings:** Are Defender for Cloud alerts or policy violations occurring?
+- **Pipeline & deployment outcomes:** Did the latest Terraform or container deployment introduce an issue?
+- **Budget consumption & unexpected resource growth:** Are ingestion, compute, or storage costs trending above our USD 30–50 target?
+
+*(LLD will define alert severity and routing, support ownership, log retention, diagnostic settings, health checks, incident response, backup/restore monitoring, and access reviews.)*
 
 ---
 

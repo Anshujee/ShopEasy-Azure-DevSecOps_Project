@@ -1,9 +1,9 @@
 # ShopEasy — HLD-02 (Design Area 4): Network Topology and Connectivity
 
-**Date:** 14 December 2026  
-**Version:** 1.0  
-**Status:** In progress  
-**Baseline:** Approved ShopEasy Requirements v1.0 (`REQ-01`–`REQ-30`), HLD-01 (WAF), HLD-02 (ALZ)
+**Date:** 14 December 2026 (Aligned with HLD-02 Baseline, 17 December 2026)  
+**Version:** 1.1  
+**Status:** Approved architectural baseline (part of HLD-02); LLD and CIDR validation pending  
+**Baseline:** Approved ShopEasy Requirements v1.0 (`REQ-01`–`REQ-30`), HLD-01 (WAF), and [HLD-02 (Azure Landing Zone Architecture)](../02-azure-landing-zone/README.md)
 
 ---
 
@@ -183,7 +183,17 @@ flowchart TB
 | **Additional endpoint cost** | Generally none | Applicable endpoint and data charges |
 | **ShopEasy preference** | Learning and comparison | **Required for Azure SQL** (and evaluated for Blob, Key Vault, ACR) |
 
-> **Important:** Creating a Private Endpoint does **not** automatically disable public access to the service; public network access must be disabled separately.
+> **Important:** Creating a Private Endpoint does **not** automatically disable public access to the service; public network access must be disabled separately. Furthermore, **a Private Endpoint alone does not guarantee DNS or network connectivity**, and **a Microsoft-hosted CI/CD agent does not automatically reach a Private Endpoint—RBAC alone does not solve DNS or network reachability.**
+
+### Environment Access Model (HLD-02 Section 2.1)
+
+| Tier / Environment | Approved Access Direction |
+|---|---|
+| `DEV` | Private only |
+| `UAT` | Private only |
+| `PROD` frontend | Approved public HTTPS entry point |
+| `PROD` backend | Private (behind approved frontend/routing; never directly exposed without review) |
+| `PROD` database | Private only (Private Endpoint + public network access disabled) |
 
 ### Why Private DNS is Critical
 Applications connect using hostnames (e.g., `sql-shopeasy-prod.database.windows.net`), not hardcoded IPs:
@@ -233,6 +243,17 @@ flowchart TB
   - `PROD DR` Spoke: `10.40.0.0/16`
 
 *(Allocating a larger private VNet address space does not increase Azure consumption charges, but good IPAM prevents conflicts and exhaustion.)*
+
+### 11.1 LLD Networking Validation Checklist (HLD-02 Section 7)
+- Non-overlapping regional and spoke CIDR ranges and hub/spoke subnet sizing.
+- NSGs, route tables (UDRs), and required hub firewall/egress inspection.
+- Hub-to-spoke peering and cross-region connectivity (`Central India` ↔ `South India`).
+- Centralized Private DNS resolution and VNet links.
+- Public ingress protection (WAF) and TLS termination for `PROD` frontend.
+- Private connectivity to Azure SQL, Key Vault, Storage, and ACR.
+- Administrative (VPN/Bastion) and self-hosted/network-connected pipeline-agent connectivity.
+- Network diagnostics, Network Watcher, and NSG flow logging.
+- DR traffic routing and DNS failover testing.
 
 ---
 

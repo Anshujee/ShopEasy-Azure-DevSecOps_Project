@@ -1,636 +1,708 @@
-# ShopEasy — HLD-02: Cloud Adoption Framework and Azure Landing Zones
+# HLD-02 — Azure Landing Zone Architecture
 
-**Date:** 13 December 2026  
-**Version:** 1.0  
-**Status:** In progress  
-**Baseline:** Approved ShopEasy Requirements v1.0 (`REQ-01`–`REQ-30`) and HLD-01 (WAF)
+**Project:** ShopEasy  
+**Version:** 1.0 | **Date:** 17 December 2026  
+**Status:** Approved architectural baseline; detailed design and implementation validation pending  
+**Primary region:** Central India | **Secondary / DR region:** South India  
+**IaC:** Terraform | **CI/CD:** Azure DevOps Pipelines | **Branching:** Git Flow
+
+> **Companion Design-Area Documents:**
+> - Design Areas 1–2 Deep Dive (`IAM-01`–`IAM-13`): [design-areas-1-2-iam-reference.md](./design-areas-1-2-iam-reference.md)
+> - Design Area 3 (Resource Organization, `RO-01`–`RO-13`): [../03-management-groups-subscriptions/README.md](../03-management-groups-subscriptions/README.md)
+> - Design Area 4 (Networking, `NET-01`–`NET-18`): [../04-hub-spoke-networking/README.md](../04-hub-spoke-networking/README.md)
+> - Design Area 5 (Security, `SEC-01`–`SEC-20`): [../05-identity-security-governance/README.md](../05-identity-security-governance/README.md)
+> - Design Area 6 (Management, `MGT-01`–`MGT-22`): [../06-monitoring-observability/README.md](../06-monitoring-observability/README.md)
+> - Design Area 7 (Governance, `GOV-01`–`GOV-26`, `POL-01`–`POL-20`): [../07-governance/README.md](../07-governance/README.md)
+> - Design Area 8 (Platform Automation & DevOps, `AUT-01`–`AUT-32`): [../08-platform-automation-devops/README.md](../08-platform-automation-devops/README.md)
 
 ---
 
-## 1. Objective
+## 1. Purpose and approval status
 
-Understand the Azure foundation on which **ShopEasy** will be deployed, following enterprise architecture best practices from the **Microsoft Cloud Adoption Framework (CAF)** and **Azure Landing Zones (ALZ)**.
+This document consolidates the ShopEasy Azure Landing Zone discussions across all eight design areas. It is the reference baseline for Low-Level Design (LLD), implementation planning, Terraform development, CI/CD engineering, testing, and operational documentation.
 
-During this High-Level Design (HLD) phase, we focus on **architectural decisions and boundaries**. Detailed configurations and Terraform implementation will follow in the Low-Level Design (LLD) and implementation phases.
+All eight design areas and the 32 proposed Platform Automation and DevOps decisions have been approved as architectural direction.
 
----
+**Approval means** the design direction is accepted and work may proceed to LLD. **Approval does not mean** Azure resources have been deployed, Terraform has been tested or applied, pipelines have been implemented, or availability, RPO, RTO, security, and cost targets have been demonstrated.
 
-## 2. Learning Roadmap for HLD-02
+Detailed configurations must be validated against the actual tenant, subscriptions, organizational policies, permissions, quotas, service availability, and budget.
 
-| Step | Topic |
+## 2. Project context and requirements
+
+ShopEasy is a new e-commerce application deployment on Azure, not a migration.
+
+| Area | Approved direction |
 |---|---|
-| 1 | What is the Cloud Adoption Framework (CAF)? |
-| 2 | Difference between CAF, WAF, and Azure Landing Zones |
-| 3 | What is an Azure Landing Zone? |
-| 4 | Why organizations need Landing Zones |
-| 5 | Platform Landing Zone |
-| 6 | Application Landing Zone |
-| 7 | Eight Azure Landing Zone design areas |
-| 8 | Enterprise Azure Landing Zone architecture |
-| 9 | Existing infrastructure assessment |
-| 10 | ShopEasy Landing Zone design |
-| 11 | Architectural decisions and documentation |
+| Application | ShopEasy e-commerce |
+| Architecture | Multi-tier, microservices-oriented |
+| Frontend | React |
+| Backend | API-based services (`.NET 10 LTS` baseline per `REQ-02`; exact framework details and service boundaries to be confirmed in LLD) |
+| Containers | Docker |
+| OS | Linux |
+| Database | Azure SQL |
+| Cloud | Azure Global |
+| Primary / secondary region | Central India / South India |
+| Environments | DEV, UAT, PROD |
+| IaC / CI/CD | Terraform / Azure DevOps Pipelines |
+| Branching | Git Flow |
+| Monitoring | Azure-native monitoring; Prometheus and Grafana for learning/evaluation |
 
----
+### 2.1 Access model
 
-## 3. What is the Cloud Adoption Framework (CAF)?
-
-The **Microsoft Cloud Adoption Framework for Azure (CAF)** is a collection of guidance, methodologies, best practices, and tools that helps organizations adopt and manage Azure in a structured manner.
-
-In simple English, CAF helps an organization understand **how to move into Azure and operate there successfully**.
-
-### Real-Life Example
-Suppose an e-commerce company has been running its applications in its own physical datacenter for the last ten years. Management decides to move its applications to Azure. Before migrating, the organization needs to answer several foundational questions:
-- Why are we moving to Azure?
-- What is our cloud budget?
-- Who will manage the infrastructure?
-- How will we organize subscriptions and applications?
-- How will we secure our resources?
-- How will we deploy and monitor applications?
-- How will we maintain governance and compliance?
-
-CAF provides structured guidance to help organizations address these questions systematically.
-
----
-
-## 4. Cloud Adoption Framework Methodologies
-
-CAF organizes cloud adoption into **core lifecycle phases** and **continuous operational disciplines**:
-
-### Core Lifecycle Phases
-- **Strategy:** Understand business objectives and why the organization needs Azure.
-- **Plan:** Prepare the cloud adoption roadmap, budget, skills, and workload requirements.
-- **Ready:** Prepare the Azure foundation, including Azure Landing Zones.
-- **Adopt:** Migrate existing applications or develop new cloud-native applications.
-
-### Continuous Activities Throughout Cloud Adoption
-- **Govern:** Policies, cost controls, and compliance.
-- **Secure:** Protect resources, identities, and data.
-- **Manage:** Operate, monitor, and maintain reliability.
-
-> **Note:** These methodologies are not strictly one-time sequential activities. Organizations continuously iterate and improve their cloud environments.
-
-### How CAF Relates to ShopEasy
-
-| CAF Methodology | ShopEasy Activity |
+| Tier | Access direction |
 |---|---|
-| **Strategy** | Deploy a production-grade e-commerce application |
-| **Plan** | Requirement analysis (`REQ-01`–`REQ-30`), budget (`REQ-26`), and project roadmap |
-| **Ready** | Landing Zone, hub-spoke networking, identity, and governance |
-| **Adopt** | Deploy ShopEasy as a greenfield cloud-native application |
-| **Govern** | Azure Policy, naming conventions, tagging, and compliance |
-| **Secure** | RBAC, Key Vault, Managed Identities, and private connectivity |
-| **Manage** | Monitoring, alerts, incident management, and runbooks |
+| DEV | Private only |
+| UAT | Private only |
+| PROD frontend | Public entry point |
+| PROD backend | Private |
+| PROD database | Private |
 
----
+### 2.2 Availability, recovery, and scale
 
-## 5. Difference Between CAF, WAF, and Azure Landing Zones
+| Requirement | Target / direction |
+|---|---|
+| Availability objective | 99% for the demonstration project |
+| RPO | 30 minutes |
+| RTO | 2 hours |
+| Initial database size | Approximately 1 GB |
+| Initial database growth ceiling | Approximately 5 GB |
+| Workload | Low initial/demo load (10 avg / 50 peak users; 20 peak RPS per `REQ-04`) |
+| Cost | Minimum practical cost; Azure usage is personally funded (USD 30–50 preferred; USD 75 review; USD 130 ceiling per `REQ-26`) |
 
-This is a core architectural distinction for every Azure DevOps engineer:
+RPO and RTO are business objectives, not proven service guarantees. The selected database, backup, replication, failover, and recovery design must be tested. The 99% target is not an automatically achieved Azure SLA or a measured end-to-end availability result.
 
-```mermaid
-flowchart LR
-    CAF["Cloud Adoption Framework (CAF)<br/><i>Organization-level strategy & journey</i>"] --> ALZ["Azure Landing Zone (ALZ)<br/><i>Standardized Azure environment foundation</i>"]
-    ALZ --> WAF["Well-Architected Framework (WAF)<br/><i>Workload-level quality & 5 pillars</i>"]
+### 2.3 Reliability principles
+
+Avoid placing the entire application on one virtual machine. Separate frontend, backend, and database responsibilities into suitable tiers or services, with controlled communication. Evaluate load balancing, health checks, private connectivity, backup, regional recovery, monitoring, and scaling in light of the requirements and budget.
+
+## 3. Landing Zone design principles
+
+The eight design areas are:
+
+1. Billing and Microsoft Entra tenant
+2. Identity and Access Management
+3. Resource organization
+4. Network topology and connectivity
+5. Security
+6. Management
+7. Governance
+8. Platform automation and DevOps
+
+The Landing Zone is the governed platform foundation for ShopEasy, not merely a collection of application resources.
+
+Principles:
+- Security and least privilege by design.
+- Isolation between environments.
+- Repeatable, version-controlled infrastructure.
+- Consistent naming, tagging, and policy.
+- Operational observability and recoverability.
+- Cost-aware service selection and lifecycle management.
+- Traceability from requirement through code, approval, deployment, and operations.
+- Progressive implementation, starting with foundations and DEV.
+
+## 4. Design Area 1 — Billing and Microsoft Entra tenant
+
+**Objective:** Establish the tenant, subscription, billing, and administrative context for ShopEasy.
+
+**Direction:**
+- Review and reuse the existing organizational Microsoft Entra tenant and subscription structure where appropriate.
+- Existing management group hierarchy and subscriptions are understood to exist; inspect them before creating or changing platform resources.
+- Confirm billing scope, subscription ownership, permissions, quotas, provider registrations, and regional service availability.
+- Use Azure Global, Central India primary, and South India secondary/DR.
+- Do not create duplicate tenant or subscription structures without a justified requirement.
+
+**LLD checks:** tenant/subscription ownership; billing arrangement; required permissions; provider registrations; service quotas; regional availability; organizational region/SKU restrictions; budget access and notification recipients.
+
+**Outcome:** Assess and reuse existing enterprise foundations where suitable. This HLD does not authorize tenant or subscription restructuring.
+
+## 5. Design Area 2 — Identity and Access Management
+
+**Objective:** Control human and workload access to Azure, application resources, data, and deployment workflows.
+
+**Direction:**
+- Use Microsoft Entra ID.
+- Apply RBAC and least privilege.
+- Separate human administrative access from workload and automation identities.
+- Use managed identities where supported for Azure-hosted workloads.
+- Use workload identity federation for Azure DevOps-to-Azure authentication where supported.
+- Do not hardcode credentials, client secrets, keys, or passwords in source, pipeline YAML, or Terraform.
+- Scope service connections and deployment identities to required environments and operations.
+- Separate DEV, UAT, PROD, and DR deployment permissions as appropriate.
+- Use privileged access controls and approvals for sensitive administrative operations where organizational capabilities support them.
+
+**LLD checks:** role matrix; identity ownership; federated credential configuration; role assignment scopes; emergency access; privileged access; service-to-service access; private endpoint and Terraform backend permissions.
+
+**Outcome:** Identity is a foundational control. Routine application and pipeline identities should not receive broad permanent Owner permissions. *(See [design-areas-1-2-iam-reference.md](./design-areas-1-2-iam-reference.md) for `IAM-01`–`IAM-13`.)*
+
+## 6. Design Area 3 — Resource organization
+
+**Objective:** Make ownership, policy inheritance, access, billing, and environment boundaries clear.
+
+**Direction:**
+- Review the existing management group and subscription hierarchy before changing it.
+- Reuse existing organization structure where suitable.
+- Distinguish shared platform services from application workload resources where the subscription model supports it.
+- Maintain clear DEV, UAT, PROD, and DR boundaries.
+- Use consistent naming and tagging.
+
+The final subscription placement is subject to confirmation. This HLD does not assume a new subscription is required for every environment.
+
+**Illustrative naming pattern:** `rg-shopeasy-dev-cin-001` (or `rg-shopeasy-<env>-<tier>-<region>-001` where split by tier—to be finalized in LLD against Azure naming restrictions and organizational standards).
+
+Possible components: resource type, workload, environment, optional tier/purpose, region code, and instance number.
+
+**Tag categories:**
+- **Mandatory (`REQ-28`):** `Application`, `Environment`, `Owner`, `CostCenter`, `ManagedBy`
+- **Recommended / Conditional:** `Criticality`, `DataClassification`, `Project`, `BackupRequired`
+
+**Outcome:** Resource organization must support clear ownership, access, policy scope, and cost attribution without duplicating enterprise structures unnecessarily. *(See [03-management-groups-subscriptions](../03-management-groups-subscriptions/README.md) for `RO-01`–`RO-13`.)*
+
+## 7. Design Area 4 — Network topology and connectivity
+
+**Objective:** Provide secure and predictable connectivity between platform services, application tiers, data services, administrators, and deployment systems.
+
+**Approved direction:**
+- New hub-and-spoke topology.
+- Central India primary; South India secondary/DR.
+- DEV and UAT private access.
+- PROD frontend is the public entry point.
+- PROD backend and database remain private.
+
+### 7.1 Conceptual topology
+
+```text
+                 Users / Internet
+                        |
+               Approved public ingress
+                        |
+                PROD frontend tier
+                        |
+              Private application routing
+                        |
+        +---------------+----------------+
+        |                                |
+   Central India                    South India
+   Primary region                   DR region
+        |                                |
+   Regional hub                    DR hub/network
+        |                                |
+   +----+----------+                     |
+   |       |       |                     |
+  DEV     UAT     PROD               PROD DR
+ spokes  spokes   spoke              resources
+                   |
+            Private backend
+                   |
+            Private database
 ```
 
-| Dimension | CAF | Azure Landing Zone | WAF |
-|---|---|---|---|
-| **Purpose** | Cloud adoption guidance | Azure infrastructure foundation | Workload architecture guidance |
-| **Scope** | Organization | Cloud environment | Individual workload |
-| **Focus** | Strategy and cloud adoption | Networking, identity, and governance | Five architectural pillars |
-| **ShopEasy Example** | Overall project planning | Environment hosting ShopEasy | Designing ShopEasy reliably and securely |
+This is a logical illustration, not a finalized network diagram.
 
-> **Key Formula:**  
-> **CAF** guides the journey. **Landing Zones** provide the foundation. **WAF** guides workload quality.
+**LLD requirements:**
+- Non-overlapping regional and spoke address spaces.
+- Hub/spoke subnet design.
+- NSGs, route tables, and any required firewall/egress inspection.
+- Hub-to-spoke and regional connectivity.
+- Private DNS resolution.
+- Public ingress protection and TLS termination.
+- Private connectivity to Azure SQL, Key Vault, Storage, and other selected services.
+- Administrative and pipeline-agent connectivity.
+- Network diagnostics and flow logging.
+- DR routing and DNS failover.
 
----
+Internet users should reach only the approved public frontend entry point. Backend APIs should not be directly exposed unless separately reviewed. Database connectivity remains private. Permit only required tier-to-tier traffic. A private endpoint alone does not guarantee DNS or network connectivity.
 
-## 6. What is an Azure Landing Zone?
+**Outcome:** Hub-and-spoke is approved; address spaces, routing, DNS, firewall, and failover details are for LLD. *(See [04-hub-spoke-networking](../04-hub-spoke-networking/README.md) for `NET-01`–`NET-18`.)*
 
-An **Azure Landing Zone** is a standardized, scalable, and governed Azure environment that provides the foundation for deploying applications and workloads.
+## 8. Design Area 5 — Security
 
-It is **not** a single Azure resource that you create by clicking a button. It is an architectural approach involving multiple Azure services, configurations, and governance controls.
+**Objective:** Protect identities, infrastructure, application code, images, data, and delivery workflows through layered controls.
 
-### Why Organizations Need Landing Zones (Residential Society Analogy)
-Imagine a construction company building a residential society containing multiple apartment buildings. Before constructing individual buildings, the company prepares shared facilities such as roads, electricity, water supply, security gates, and drainage systems. Each building then uses those common facilities.
-
-Similarly, an organization prepares an Azure Landing Zone before deploying individual applications so that every application team does not independently design networking, security, and governance from scratch.
-
-| Residential Society | Azure Landing Zone |
+| Area | Direction |
 |---|---|
-| Society administration | Management groups |
-| Individual buildings | Application subscriptions |
-| Roads | Virtual networks and connectivity |
-| Security gates | Firewalls and network controls |
-| Resident access cards | Identity and RBAC |
-| Society rules | Azure Policy |
-| CCTV cameras | Monitoring and logging |
-| Individual apartments | Application resources |
+| Identity | Entra ID, least privilege, scoped RBAC |
+| Workload authentication | Managed identities where supported |
+| Pipeline authentication | Workload identity federation where supported |
+| Secrets | Azure Key Vault and approved secret-management patterns |
+| Network | Segmentation and private connectivity |
+| Data | Encryption in transit and at rest; service-specific controls |
+| Infrastructure | Terraform validation and IaC scanning |
+| Source code | Secret detection and code security checks |
+| Dependencies | Vulnerability and software composition analysis |
+| Containers | Image scanning and controlled registry |
+| Governance | Azure Policy and approved exceptions |
+| Operations | Logging, alerting, investigation, and remediation |
 
----
+Security checks will be integrated into CI/CD.
 
-## 7. Azure Landing Zone Conceptual Architecture
+**Candidate tools:** Gitleaks or equivalent; Checkov or equivalent IaC scanner; TFLint; Trivy or equivalent container/dependency scanner; SonarQube or suitable code-analysis alternative; Azure Policy; Microsoft Defender for Cloud capabilities where appropriate.
 
-An enterprise Azure Landing Zone separates **shared platform services** from **application-specific workloads**:
+The final toolchain must be selected after evaluating overlapping capabilities, licensing, cost, maintenance, and pipeline compatibility. The project need not deploy every candidate tool.
 
-```mermaid
-flowchart TB
-    subgraph Tenant["Microsoft Entra ID Tenant & Management Groups"]
-        subgraph Platform["Platform Landing Zone (Shared Services)"]
-            Hub["Hub VNet<br/>(Firewall / Bastion / VPN)"]
-            DNS["Centralized DNS<br/>(Private DNS Zones)"]
-            Mon["Centralized Monitoring<br/>(Log Analytics)"]
-        end
+Define severity thresholds, exceptions, owners, expiry, and remediation expectations in LLD. Use defense in depth: pipeline checks do not replace Azure Policy or runtime security controls.
 
-        subgraph AppLZ["Application Landing Zone (ShopEasy)"]
-            Spoke["Spoke VNet<br/>(DEV / UAT / PROD)"]
-            Compute["App Hosting<br/>(App Service / ACA / AKS)"]
-            Data["Data & Secrets<br/>(Azure SQL, Blob, Key Vault)"]
-        end
-    end
+**Outcome:** Security is integrated into delivery. Tool selection and enforcement thresholds remain implementation decisions. *(See [05-identity-security-governance](../05-identity-security-governance/README.md) for `SEC-01`–`SEC-20`.)*
 
-    Platform <-->|"VNet Peering / Shared Services"| AppLZ
+## 9. Design Area 6 — Management
+
+**Objective:** Provide operational visibility into platform health, application performance, security events, resource changes, and reliability.
+
+**Direction:** Azure-native monitoring is the primary foundation. Prometheus and Grafana will be explored for learning and appropriate use, without committing to unnecessary always-on infrastructure.
+
+**Candidate services:** Azure Monitor, Log Analytics, Application Insights, Azure Monitor alerts, Network Watcher/diagnostics, and relevant Defender for Cloud capabilities.
+
+**Monitoring categories:**
+- Infrastructure health and capacity.
+- Network connectivity, DNS, and endpoint failures.
+- Application request rate, latency, and failures.
+- Database availability, performance, storage, and connections.
+- Security events and policy findings.
+- Pipeline and deployment outcomes.
+- Budget consumption and unexpected resource growth.
+
+**LLD requirements:** alert severity and routing; support ownership; log retention; diagnostic settings; health checks; incident response; backup/restore monitoring; access reviews.
+
+Monitoring ingestion, retention, metrics, and third-party services can create recurring costs. Start with essential telemetry and expand when justified.
+
+**Outcome:** Azure-native monitoring is the baseline; Prometheus and Grafana are learning/evaluation items. *(See [06-monitoring-observability](../06-monitoring-observability/README.md) for `MGT-01`–`MGT-22`.)*
+
+## 10. Design Area 7 — Governance
+
+**Objective:** Ensure resources are deployed and operated consistently with organizational security, naming, tagging, location, and cost requirements.
+
+**Direction:**
+- Inspect existing management groups, subscriptions, and policy assignments.
+- Reuse suitable governance controls.
+- Apply policy at appropriate scopes.
+- Standardize naming and tagging.
+- Restrict regions and resource types where required.
+- Apply resource locks selectively to critical resources.
+- Manage exemptions with owner, rationale, and expiry where supported.
+- Configure budgets and notifications.
+
+Azure Policy effects such as `Audit`, `Deny`, `Modify`, and `DeployIfNotExists` have different behavior. Select and test effects intentionally before broad assignment. `Audit` reports noncompliance; `Deny` can block a deployment. `Modify` and `DeployIfNotExists` have specific prerequisites.
+
+Resource locks are safeguards, not a replacement for RBAC, backup, or change control. `CanNotDelete` prevents deletion while permitting otherwise-authorized updates; `ReadOnly` blocks updates and deletion. Understand inheritance and recovery implications before applying locks.
+
+**Cost governance:** estimate before deployment; use minimal practical SKUs; schedule eligible nonproduction compute; clean up approved temporary resources; monitor storage, network, logging, database, registry, public IP, and compute costs.
+
+**Outcome:** Governance is policy-driven and aligned with the existing enterprise hierarchy. Assignments, exemptions, locks, and budgets require validation before deployment. *(See [07-governance](../07-governance/README.md) for `GOV-01`–`GOV-26` and `POL-01`–`POL-20`.)*
+
+## 11. Design Area 8 — Platform Automation and DevOps
+
+**Objective:** Create repeatable, secure, version-controlled provisioning and application delivery.
+
+### 11.1 Approved direction
+
+| Component | Direction |
+|---|---|
+| IaC | Terraform |
+| Source control | Git Flow |
+| CI/CD | Azure DevOps Pipelines |
+| Remote state | Azure Storage backend |
+| Azure authentication | Workload identity federation where supported |
+| Environment configuration | Separate DEV, UAT, PROD, DR roots as appropriate |
+| Modules | Reusable Terraform modules |
+| Production deployment | Controlled approval |
+| Security | Integrated CI/CD checks |
+| Drift | Scheduled detection and review |
+| Recovery | Documented state, infrastructure, and application procedures |
+
+### 11.2 Terraform architecture
+
+Use HCL to describe desired infrastructure. Core concepts include providers, resources, data sources, variables, locals, outputs, modules, state, backends, dependency graph, plan, and apply.
+
+AzureRM is the primary provider for Azure Resource Manager resources. Add other providers such as AzureAD or AzAPI only where a justified requirement exists. Control Terraform/provider versions and commit the dependency lock file (`.terraform.lock.hcl`) for applicable root configurations.
+
+Reusable module candidates include naming/tagging, resource groups, networking, private endpoints/DNS, Key Vault, managed identity integrations, storage, Azure SQL, registry, hosting, monitoring, and policy. Evaluate Azure Verified Modules where suitable.
+
+### 11.3 Terraform state and backend
+
+Terraform state maps configuration to managed infrastructure and may contain sensitive values.
+
+- Use Azure Storage as the remote backend.
+- Use Microsoft Entra authentication where supported and configured.
+- Grant scoped storage data-plane access.
+- Protect storage networking and anonymous access.
+- Enable suitable recovery protections such as blob versioning and soft delete where supported and cost-appropriate.
+- Use backend-supported state locking.
+- Never commit state, saved plan files, or secrets to Git.
+- Separate state boundaries to reduce blast radius.
+- Restrict access to state and saved plans.
+
+The exact number of state files will be finalized in LLD. Too few can create a large blast radius; too many can increase dependency and operational complexity.
+
+### 11.4 Bootstrap
+
+The backend must exist before a normal Terraform root configuration can use it. A dedicated bootstrap process will create the initial backend using an approved temporary method. Document state migration and recovery. The ordinary workload pipeline must not be able to destroy the backend it depends on.
+
+### 11.5 Environment separation
+
+Use reusable modules with separate environment root configurations, appropriately separated state, and scoped deployment identities.
+
+```text
+terraform/
+├── bootstrap/
+├── modules/
+│   ├── networking/
+│   ├── private-endpoint/
+│   ├── key-vault/
+│   ├── azure-sql/
+│   └── monitoring/
+└── environments/
+    ├── dev/
+    ├── uat/
+    ├── prod/
+    └── prod-dr/
 ```
 
-### 7.1 Platform Landing Zone
-Provides shared infrastructure and services that multiple applications can consume:
-- Hub networking and shared connectivity
-- Centralized DNS (Private DNS Zones)
-- Centralized monitoring and logging
-- Shared identity services where needed
+Further separation by platform, networking, application, or data lifecycle (such as `platform/governance/` and `platform/networking/`) may be used where justified.
 
-Usually managed by a **central cloud platform team**.
+### 11.6 Git and branching
 
-### 7.2 Application Landing Zone
-Provides an isolated environment where a particular application team deploys its workload. For **ShopEasy**, this contains:
-- Spoke networking (`DEV`, `UAT`, `PROD`)
-- Application hosting (App Service / Container Apps / AKS)
-- Azure SQL Database, Blob Storage, Key Vault, and other application-specific resources
+Git Flow is the initial approved strategy. Use protected branches, pull requests, reviewers, and status checks.
 
-Usually managed by an **application or workload team** within organizational governance boundaries.
+- `feature/*`: development and validation.
+- `develop`: integration and DEV workflow.
+- `release/*`: release stabilization and UAT workflow.
+- `main`: approved production release workflow.
+- `hotfix/*`: urgent controlled fixes.
 
----
+Branch names alone do not secure deployment. Pipeline permissions, protected environments, service connection authorization, and approval checks are also required.
 
-## 8. Eight Azure Landing Zone Design Areas
+### 11.7 Infrastructure pipeline
 
-Microsoft defines **8 design areas** when planning and implementing an Azure Landing Zone. Below is how each applies to ShopEasy:
+Conceptual flow:
+1. Checkout source.
+2. Terraform format and validate.
+3. Lint and scan IaC.
+4. Generate environment-specific plan.
+5. Publish the plan securely for review.
+6. Require protected-environment approval and review risky changes.
+7. Apply the reviewed saved plan.
+8. Validate resources.
+9. Publish deployment results.
 
-| # | Design Area | Focus | ShopEasy Relevance |
-|---|---|---|---|
-| 1 | **Azure Billing & Entra ID Tenant** | Tenant structure, billing, and enterprise enrollment | Existing Entra ID tenant and subscriptions |
-| 2 | **Identity & Access Management** | RBAC, Managed Identities, Privileged Identity Management | Least-privilege RBAC and Managed Identities for services |
-| 3 | **Resource Organization** | Management groups, subscriptions, naming, and tagging | Review existing hierarchy; enforce environment tags (`DEV`, `UAT`, `PROD`) |
-| 4 | **Network Topology & Connectivity** | Hub-and-spoke, VNet peering, Private Endpoints, DNS | Design hub-and-spoke from scratch (`REQ-08`, `REQ-11`, `REQ-12`) |
-| 5 | **Security** | Key Vault, NSGs, Defender for Cloud, Zero Trust | Private endpoints for data, Key Vault for secrets, no public DB access |
-| 6 | **Management** | Monitoring, Log Analytics, alerts, backup, DR | Centralized monitoring integration + Active-Passive DR (`REQ-14`) |
-| 7 | **Governance** | Azure Policy, cost management, compliance guardrails | Assess existing policies; enforce budget alerts (`REQ-26`) |
-| 8 | **Platform Automation & DevOps** | Infrastructure as Code (Terraform) and CI/CD pipelines | Terraform + Azure DevOps Pipelines (`REQ-21`–`REQ-23`) |
+A saved plan must be protected, associated with the correct source/configuration and state, and regenerated if stale. Plan files can contain sensitive data.
 
----
+### 11.8 Application pipeline
 
-## 9. Existing Infrastructure Assessment (ShopEasy)
+Conceptual flow:
+1. Checkout source.
+2. Build and test frontend/backend.
+3. Scan source and dependencies.
+4. Build Docker images.
+5. Scan images and generate relevant metadata/SBOM where selected.
+6. Push approved images to Azure Container Registry.
+7. Deploy and validate DEV.
+8. Promote the same immutable image digest to UAT.
+9. Obtain production approval.
+10. Deploy and validate PROD.
 
-During requirement analysis, we established that some Azure foundations already exist, while others must be designed and built:
+Environment-specific configuration and secrets are supplied separately from the immutable application artifact.
 
-| Infrastructure Component | Current Understanding | Our Responsibility |
-|---|---|---|
-| **Microsoft Entra tenant** | Existing | Review |
-| **Management groups** | Existing | Review |
-| **Subscriptions** | Existing | Review |
-| **Azure Policy** | Existing | Assess applicable policies |
-| **RBAC** | Existing | Review permissions |
-| **Hub networking** | Not available | Design and implement |
-| **Spoke networking** | New requirement | Design and implement |
-| **Application infrastructure** | Greenfield | Design and implement |
-| **Monitoring infrastructure** | To be assessed | Design and integrate |
-| **Disaster recovery infrastructure** | New requirement | Design and implement |
+### 11.9 Agents and private connectivity
 
-> **Key Takeaway:** We are **not** building an entire enterprise Azure Landing Zone from scratch. We are **extending an existing Azure foundation** by designing shared networking capabilities and the application infrastructure required for ShopEasy.  
-> *Note: The actual management group hierarchy, subscription assignments, and existing policy configurations have not yet been inspected and will be assessed before finalizing the architecture.*
+Microsoft-hosted agents may be appropriate for validation, build, and jobs without private network access. Network-connected/self-hosted agents may be needed for Terraform backend or private resource operations.
 
----
+Validate private DNS, routing, storage backend reachability, management-plane versus data-plane access, agent patching, security, concurrency, and cost. A Microsoft-hosted agent does not automatically reach a private endpoint; RBAC alone does not solve DNS or network reachability.
 
-## 10. Proposed Responsibility Model
+### 11.10 Service connections and security gates
 
-| Platform Responsibilities | Application Responsibilities |
+Use workload identity federation where supported. Separate deployment identities by environment and purpose. Authorize service connections only to pipelines that require them. Separate infrastructure and application permissions where practical.
+
+Production changes require appropriate review and approval. Destructive or replacement operations require explicit scrutiny. Configure checks on protected Azure DevOps resources/environments where possible, rather than relying only on editable YAML.
+
+### 11.11 Drift detection
+
+A scheduled `terraform plan -detailed-exitcode` can help detect differences:
+- `0`: successful plan with no changes.
+- `1`: error.
+- `2`: successful plan with proposed changes.
+
+Exit code 2 means changes exist; it does not prove unauthorized drift. Review findings. The initial approach is detect, report, and investigate—not automatic production remediation.
+
+### 11.12 Rollback and recovery
+
+Application rollback and infrastructure recovery are different:
+- Application rollback may redeploy a previously approved immutable image, subject to database/API compatibility.
+- Infrastructure recovery requires inspection of the failed operation, actual resources, state, and a new plan.
+- Terraform has no universal safe rollback for every infrastructure change.
+- Restoring state does not restore Azure resources or data.
+- Database recovery uses service-supported backup and restore.
+- State recovery must be controlled and documented.
+
+**Outcome:** Terraform and Azure DevOps are the approved automation foundation. Module interfaces, state boundaries, YAML, agent topology, tool selection, and permissions will be finalized in LLD. *(See [08-platform-automation-devops](../08-platform-automation-devops/README.md) for expanded notes.)*
+
+## 12. Availability, backup, and disaster recovery
+
+**Regional direction:** Central India primary; South India secondary/DR.  
+**Objectives:** RPO 30 minutes; RTO 2 hours.
+
+The detailed design must specify:
+- Primary and secondary service placement.
+- Database replication and backup approach.
+- Backup redundancy and retention.
+- Application images and configuration availability in DR.
+- Network, DNS, and traffic failover.
+- Key Vault, secrets, certificates, and identity dependencies.
+- Recovery ownership, runbooks, and test schedule.
+- How RPO and RTO are measured.
+
+Azure SQL is the selected database direction, with private endpoint connectivity. Initial data size is approximately 1 GB, with an initial ceiling of approximately 5 GB. Service tier, backup redundancy, geo-replication/failover, and cost must be evaluated against recovery objectives.
+
+A previously discussed low-cost redundancy preference must not be treated as a finalized Azure SQL DR design. LRS, where applicable, is a storage redundancy option and does not by itself provide regional database disaster recovery.
+
+Availability design will evaluate supported zones, service redundancy, load balancing, health probes, autoscaling, database high availability, regional recovery, and degraded-mode behavior. The lowest-cost option is not acceptable if it cannot meet the required recovery objectives.
+
+## 13. Hosting platform decision
+
+AKS, Azure Container Apps, and Azure App Service remain candidates for comparison and learning. The final ShopEasy hosting platform has **not** been selected in this HLD.
+
+Compare:
+- Low-utilization monthly cost.
+- Operational complexity.
+- Scaling model.
+- Private networking.
+- Ingress and TLS.
+- Deployment and rollback.
+- Monitoring and learning value.
+- Production suitability.
+
+Any proof of concept must have a cost estimate, defined scope, and cleanup plan.
+
+## 14. Cost management
+
+The user is funding Azure consumption personally. Cost control is a core design constraint.
+
+- Start with the smallest practical SKUs.
+- Avoid unnecessary always-on compute.
+- Schedule DEV/UAT where suitable.
+- Create temporary learning environments only when needed.
+- Remove temporary resources only through an approved cleanup process.
+- Estimate before increasing capacity or adding services.
+- Configure budgets and notifications.
+- Include storage, networking, logs, databases, registries, public IPs, and compute in reviews.
+- Do not destroy production resources for cost savings.
+
+## 15. Implementation sequence
+
+| Phase | Work |
 |---|---|
-| Regional hub networks | Application spoke networks |
-| Shared network connectivity | Application hosting |
-| Centralized DNS architecture | Azure SQL Database |
-| Shared security controls | Blob Storage |
-| Shared monitoring capabilities | Application monitoring |
-| Governance integration | Application CI/CD |
+| 0 | Inspect tenant, subscriptions, policies, permissions, quotas, and costs |
+| 1 | Establish Terraform bootstrap and remote state |
+| 2 | Confirm governance, naming, tagging, and policy baseline |
+| 3 | Design/deploy shared regional network foundations |
+| 4 | Deploy environment spokes, segmentation, routing, and private DNS |
+| 5 | Deploy shared security, identity, registry, and monitoring foundations |
+| 6 | Deploy data services and private connectivity |
+| 7 | Select and deploy application hosting |
+| 8 | Build and deploy ShopEasy containers |
+| 9 | Validate security, connectivity, performance, and operations |
+| 10 | Test backup restoration and regional recovery |
 
-> **Learning Note:** For learning purposes in this project, we will perform **both roles** so that we gain hands-on understanding of both a **Cloud Platform Engineer** and an **Azure DevOps Engineer**.
+Begin with DEV, validate, then progress through UAT and controlled PROD deployment. Actual dependencies and parallel work will be confirmed in LLD.
 
----
+## 16. Proposed repository structure
 
-## 11. Design Area 1 — Azure Billing and Microsoft Entra Tenant
-
-### 11.1 What is a Microsoft Entra Tenant?
-A **Microsoft Entra tenant** is a dedicated identity directory representing an organization in Microsoft's cloud. It manages identities, authentication, applications, groups, and access to organizational resources. *(Previously known as Azure Active Directory / Azure AD.)*
-
-**Real-World Example (ShopEasy Organization):**  
-Suppose ShopEasy has 500 employees across different departments:
-
-| Department | Responsibility |
-|---|---|
-| **Developers** | Application development |
-| **DevOps engineers** | Infrastructure and deployment |
-| **Security team** | Security and compliance |
-| **Finance team** | Azure expenditure |
-| **Cloud platform team** | Shared Azure infrastructure |
-| **Operations team** | Monitoring and incident management |
-
-Instead of creating separate credentials for every Azure resource, employee identities are managed centrally in Microsoft Entra ID. When a new DevOps engineer joins, an administrator provisions their identity and assigns permissions; when they leave, disabling the account revokes access.
-
-### 11.2 Azure Resource Hierarchy
-Before understanding billing, it is essential to understand how Azure resources are organized *(note: Azure billing account structures are separate from this resource hierarchy)*:
-
-```mermaid
-flowchart TD
-    T["Microsoft Entra Tenant<br/><i>Identity management</i>"] --> MG["Management Group<br/><i>Centralized governance</i>"]
-    MG --> S["Subscription<br/><i>Resource management, access & cost tracking</i>"]
-    S --> RG["Resource Group<br/><i>Logical grouping & lifecycle management</i>"]
-    RG --> R["Resource<br/><i>Individual Azure service</i>"]
+```text
+ShopEasy-Azure-DevOps/
+├── README.md
+├── .gitignore
+├── docs/
+│   ├── 01-requirements/
+│   ├── 02-high-level-design/
+│   │   └── 02-azure-landing-zone/
+│   │       └── README.md
+│   ├── 03-low-level-design/
+│   ├── architecture-decisions/
+│   ├── daily-learning/
+│   └── meeting-notes/
+├── terraform/
+│   ├── bootstrap/
+│   ├── platform/
+│   │   ├── governance/
+│   │   └── networking/
+│   ├── modules/
+│   └── environments/
+│       ├── dev/
+│       ├── uat/
+│       ├── prod/
+│       └── prod-dr/
+├── application/
+│   ├── frontend/
+│   ├── backend/
+│   └── tests/
+├── pipelines/
+│   ├── infrastructure/
+│   ├── application/
+│   └── templates/
+├── scripts/
+│   ├── powershell/
+│   ├── bash/
+│   └── automation/
+├── security/
+│   └── azure-policy/
+├── monitoring/
+│   ├── azure-monitor/
+│   ├── prometheus/
+│   └── grafana/
+├── testing/
+│   ├── infrastructure/
+│   ├── performance/
+│   └── security/
+└── runbooks/
+    ├── deployment/
+    ├── rollback/
+    ├── terraform-state-recovery/
+    ├── incident-management/
+    └── disaster-recovery/
 ```
 
-*(Management groups and subscriptions will be explored in detail during HLD-03.)*
+Directories and files will be created progressively. Terraform state, saved plans, local credentials, private keys, and secret variable files must not be committed. `.gitignore` is not a substitute for secret scanning. Commit the Terraform dependency lock file for applicable root configurations.
 
-### 11.3 Single-Tenant vs. Multiple-Tenant Architecture
+## 17. Platform Automation decision register
 
-| Comparison | Single Tenant | Multiple Tenants |
-|---|---|---|
-| **Identity management** | Centralized | Separate |
-| **Administration** | Simpler | More complex |
-| **Governance** | Easier to standardize | Requires coordination |
-| **Cross-tenant access** | Generally unnecessary | May be required |
-| **Typical use case** | One organization | Acquisitions, independent businesses, or strict isolation |
-
-> **Recommendation for ShopEasy:** Use our **existing single Microsoft Entra tenant** for `DEV`, `UAT`, and `PROD`. Environment isolation will be achieved using subscription boundaries, RBAC, networking, and governance controls.
-
-### 11.4 What is Azure Billing?
-**Azure billing** is the mechanism through which Microsoft calculates and charges for Azure service consumption. Creating an Azure resource and paying for it are separate administrative responsibilities (e.g., a DevOps engineer may deploy an AKS cluster without billing account access, while Finance may review expenditure without permission to delete VMs).
-
-### 11.5 Azure Billing Account Types
-
-| Billing Arrangement | Typical Use Case |
+| ID | Decision |
 |---|---|
-| **Microsoft Online Services Program (MOSP)** | Individual and traditional pay-as-you-go accounts |
-| **Microsoft Customer Agreement (MCA)** | Individuals and organizations under the newer customer agreement |
-| **Enterprise Agreement (EA)** | Large enterprise organizations |
-| **Microsoft Partner Agreement (MPA)** | Cloud Solution Provider partners |
+| AUT-01 | Adopt Infrastructure as Code as the primary provisioning approach. |
+| AUT-02 | Use Terraform as the primary infrastructure automation tool. |
+| AUT-03 | Implement reusable Terraform modules. |
+| AUT-04 | Evaluate Azure Verified Modules where appropriate. |
+| AUT-05 | Control Terraform and provider versions. |
+| AUT-06 | Use Azure Storage for remote Terraform state. |
+| AUT-07 | Implement backend encryption and scoped access. |
+| AUT-08 | Enable appropriate state recovery protections. |
+| AUT-09 | Use backend-supported state locking. |
+| AUT-10 | Separate DEV, UAT, and PROD Terraform configurations. |
+| AUT-11 | Maintain separate state boundaries to reduce blast radius. |
+| AUT-12 | Maintain a dedicated bootstrap process. |
+| AUT-13 | Reuse existing Azure infrastructure where appropriate. |
+| AUT-14 | Use Git Flow as the initial branching strategy. |
+| AUT-15 | Implement pull requests and protected branches. |
+| AUT-16 | Use Azure DevOps Pipelines for CI/CD. |
+| AUT-17 | Separate infrastructure and application pipelines. |
+| AUT-18 | Implement reusable pipeline templates. |
+| AUT-19 | Use workload identity federation for Azure service connections where supported. |
+| AUT-20 | Separate environment deployment identities. |
+| AUT-21 | Use network-connected agents for private resource operations. |
+| AUT-22 | Integrate automated Terraform validation and linting. |
+| AUT-23 | Implement DevSecOps security scanning. |
+| AUT-24 | Separate Terraform plan and apply stages. |
+| AUT-25 | Require production approval and destructive-change review. |
+| AUT-26 | Promote immutable application artifacts across environments. |
+| AUT-27 | Implement post-deployment validation. |
+| AUT-28 | Implement scheduled infrastructure drift detection. |
+| AUT-29 | Maintain infrastructure and application recovery runbooks. |
+| AUT-30 | Automate approved nonproduction cleanup and cost controls. |
+| AUT-31 | Protect secrets, state files, and execution plans. |
+| AUT-32 | Maintain traceability between work items, code, and deployments. |
 
-For ShopEasy, we will inspect the existing billing arrangement rather than assume which agreement is in use.
+## 18. Open items for LLD and implementation
 
-### 11.6 How We Will Manage ShopEasy Expenditure
-- **Preferred Monthly Operating Budget:** **\$30–\$50** *(approved planning targets, not automatic spending limits)*.
-- **Cost Governance Controls:**
-  - Azure Cost Management and budget alerts *(note: budget alerts do **not** automatically stop resources when exceeded)*
-  - Environment-specific cost tracking and standardized resource tagging
-  - Azure Pricing Calculator estimation before provisioning resources
-  - Regular reviews of unused/unnecessary resources
-  - Terraform-based cleanup of temporary learning infrastructure
+These items are not rejected decisions; they require detailed design, evidence, or testing.
 
-### 11.7 Existing Azure Foundation Assessment Checklist
+**Tenant and governance**
+- Confirm management group and subscription layout.
+- Inspect policy assignments and exemptions.
+- Confirm region restrictions, quotas, provider registrations, billing scope, and budget recipients.
 
-| Assessment | Azure Portal Location |
+**Identity and security**
+- Complete role and identity matrix.
+- Confirm federated credential and service connection scopes.
+- Define privileged/emergency access.
+- Select security tools and severity gates.
+- Define secret rotation and certificate lifecycle.
+
+**Networking**
+- Approve CIDR ranges and subnet sizing.
+- Define hub services, routing, DNS, and egress inspection.
+- Define private endpoint and private DNS patterns.
+- Confirm pipeline-agent connectivity.
+- Define regional DR network and traffic failover.
+
+**Application platform**
+- Confirm backend framework and service boundaries.
+- Compare AKS, Azure Container Apps, and App Service.
+- Confirm ingress, TLS, autoscaling, and private access.
+- Define image lifecycle and registry access.
+
+**Data and recovery**
+- Select Azure SQL tier and capacity.
+- Select backup retention and redundancy.
+- Confirm regional replication/failover.
+- Demonstrate RPO 30 minutes and RTO 2 hours.
+- Define restore and application compatibility procedures.
+
+**Terraform and CI/CD**
+- Confirm root-module and state boundaries.
+- Design bootstrap.
+- Select hosted/network-connected agent model.
+- Define YAML templates and artifact retention.
+- Define saved-plan handling and destructive-change policy.
+- Test state recovery and drift detection.
+
+**Cost and operations**
+- Prepare service-by-service estimate.
+- Configure budgets and alerts.
+- Define DEV/UAT schedules and cleanup safeguards.
+- Define monitoring retention and alert ownership.
+- Create deployment, incident, rollback, and DR runbooks.
+
+## 19. Risks and mitigations
+
+| Risk | Mitigation |
 |---|---|
-| **Tenant details** | Microsoft Entra ID → Overview |
-| **Existing subscriptions** | Subscriptions |
-| **Management group hierarchy** | Management groups |
-| **Billing account type** | Cost Management + Billing |
-| **Existing budgets** | Cost Management → Budgets |
-| **Access permissions** | Access control (IAM) |
-| **Existing governance** | Azure Policy |
+| Cost exceeds budget | Estimate before deployment, use small SKUs, schedule nonproduction, monitor budgets |
+| Existing policy blocks deployment | Inspect policy and permissions before implementation; use approved exceptions only |
+| Terraform state loss/exposure | Remote backend, scoped access, recovery protections, no state in Git |
+| Concurrent Terraform operations | Backend state locking and pipeline concurrency controls |
+| Private endpoint deployment failure | Validate DNS, routing, agent connectivity, and permissions |
+| Destructive production change | Saved-plan review, protected approvals, explicit destructive-change checks |
+| RPO/RTO not achieved | Select suitable service capabilities and conduct recovery exercises |
+| Hosting platform chosen too early | Compare cost, operational burden, network needs, and learning goals |
+| Monitoring cost grows | Start with essential telemetry; tune retention and ingestion |
+| Uncontrolled manual changes | Drift detection, change process, and code-based reconciliation |
 
-*(We will also retrieve this information via Azure CLI and PowerShell during implementation.)*
+## 20. HLD-02 acceptance criteria
 
-### 11.8 Proposed Architectural Decisions — Design Area 1
+HLD-02 is complete as an architectural discussion and documentation baseline when:
+- All eight Landing Zone areas are represented.
+- Project context and regional direction are recorded.
+- Environment access principles are documented.
+- Networking, security, governance, management, and automation directions are captured.
+- Terraform and Azure DevOps are identified as primary IaC and CI/CD tools.
+- Recovery objectives and cost constraints are recorded.
+- The 32 Platform Automation decisions are listed.
+- Outstanding LLD and implementation items are explicit.
+- The document does not claim unimplemented controls have been tested.
 
-| Decision | Recommendation |
-|---|---|
-| **Cloud environment** | Azure Global |
-| **Tenant strategy** | Single existing Microsoft Entra tenant |
-| **New tenant creation** | Not required |
-| **Billing arrangement** | Reuse and assess existing arrangement |
-| **Subscription strategy** | Reuse existing subscriptions, subject to assessment |
-| **Cost management** | Azure Cost Management |
-| **Budget monitoring** | Budget alerts and expenditure reviews |
-| **Cost allocation** | Environment and application tags |
-| **Billing permissions** | Least privilege |
-| **New infrastructure provisioning** | Only after cost estimation |
+**Status:** Architectural discussion closed; consolidated baseline approved for progression to LLD. Technical validation remains outstanding.
 
-> *Note: The actual tenant configuration, billing agreement, subscriptions, and permissions have not yet been inspected. These are proposed architectural decisions based on approved requirements.*
+## 21. Suggested next steps
+
+1. Review this document for any mismatch with the approved requirements.
+2. Save it in the repository at `docs/02-high-level-design/02-azure-landing-zone/README.md`. *(Done)*
+3. Create individual ADRs for decisions needing detailed alternatives, rationale, and consequences.
+4. Proceed to detailed management group, subscription, and environment organization design.
+5. Maintain a daily learning note for each implementation session.
+6. Do not deploy billable production resources until detailed design, cost estimate, access model, and approvals are reviewed.
+
+## 22. Reference documentation
+
+- [Azure landing zones — Cloud Adoption Framework](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/)
+- [Azure landing zone design areas](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-areas)
+- [Platform automation and DevOps design area](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/platform-automation-devops)
+- [Terraform documentation](https://developer.hashicorp.com/terraform/docs)
+- [Terraform AzureRM backend](https://developer.hashicorp.com/terraform/language/backend/azurerm)
+- [Azure Verified Modules](https://azure.github.io/Azure-Verified-Modules/)
+- [Azure DevOps documentation](https://learn.microsoft.com/en-us/azure/devops/)
+- [Azure Pipelines documentation](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+- [Azure Policy documentation](https://learn.microsoft.com/en-us/azure/governance/policy/overview)
 
 ---
 
-## 12. Design Area 2 — Identity and Access Management (IAM)
+**End of HLD-02 — Azure Landing Zone Architecture**
 
-### 12.1 What is Identity and Access Management?
-**Identity and Access Management (IAM)** is a combination of processes, technologies, and security controls that determines:
-- Who is accessing our infrastructure?
-- How do we verify their identity?
-- Which resources can they access?
-- What operations are they allowed to perform?
-- How do we monitor and revoke their access?
-
-IAM applies not only to human users but also to applications, automation scripts, Terraform, and CI/CD pipelines.
-
-**Real-Life Example (Employee ID Card Analogy):**
-
-| Real-Life Example | Azure Concept |
-|---|---|
-| Employee identity | Entra ID user |
-| Employee ID card | Identity credential |
-| Security verification | Authentication (AuthN) |
-| Department access permission | Authorization (AuthZ) |
-| Employee job responsibilities | RBAC role |
-| Restricted office area | RBAC scope |
-| Security entry records | Audit and sign-in logs |
-| Temporary server room access | Privileged Identity Management (PIM) |
-
-### 12.2 Authentication (AuthN) vs. Authorization (AuthZ)
-
-```mermaid
-flowchart LR
-    U["ShopEasy DevOps Engineer"] -->|"1. Sign in + MFA"| AuthN["Authentication (AuthN)<br/><i>Verifies identity in Entra ID</i>"]
-    AuthN -->|"2. Check RBAC Role & Scope"| AuthZ["Authorization (AuthZ)<br/><i>Determines permitted actions</i>"]
-    AuthZ -->|"3. Allowed / Denied"| Res["Azure Resource"]
-```
-
-- **Authentication (AuthN):** Verifies your identity (e.g., signing into Azure Portal using your organizational account and MFA).
-- **Authorization (AuthZ):** Determines what you are permitted to do after your identity has been verified. Successfully logging into Azure Portal does not mean you have permission to create, modify, or delete Azure resources.
-
-### 12.3 Different Types of Identities in Azure
-
-| Identity Type | Purpose | ShopEasy Example |
-|---|---|---|
-| **User identity** | Represents a human person | DevOps engineer |
-| **Security group** | Groups identities for access management | ShopEasy developers |
-| **Service principal** | Application or automation identity in a tenant | Azure DevOps pipeline |
-| **System-assigned managed identity** | Identity tied to an Azure resource's lifecycle | Application accessing Key Vault |
-| **User-assigned managed identity** | Independently managed, reusable Azure identity | Identity shared by selected workloads |
-
-#### System-Assigned vs. User-Assigned Managed Identity
-
-| Feature | System-Assigned | User-Assigned |
-|---|---|---|
-| **Lifecycle** | Tied to Azure resource | Independent |
-| **Created separately** | No | Yes |
-| **Reusable across resources** | No | Yes |
-| **Deleted with associated resource** | Yes | No |
-| **Typical use** | Individual workload | Selected workloads requiring a stable identity |
-
-> **Key Practice:** Engineers use individual accounts (never shared admin credentials), groups are used for team-level RBAC, and workloads/pipelines use **Managed Identities** or **Workload Identity Federation** instead of long-lived secrets.
-
-### 12.4 Azure Role-Based Access Control (RBAC)
-Every Azure RBAC role assignment consists of three elements:
-1. **Security Principal:** Who needs access? (e.g., Developer group)
-2. **Role:** What can they do? (e.g., `Reader`)
-3. **Scope:** Where can they do it? (e.g., `DEV` resource group)
-
-**Common Azure Built-in Roles:**
-
-| Role | Permissions |
-|---|---|
-| **Owner** | Manage resources and assign Azure RBAC access |
-| **Contributor** | Manage resources, but generally cannot assign Azure RBAC roles |
-| **Reader** | View resource configurations without modifying them |
-| **User Access Administrator** | Manage access to Azure resources |
-| **Network Contributor** | Manage networking resources |
-| **Key Vault Secrets User** | Read secret contents from authorized Key Vaults using Azure RBAC |
-| **Storage Blob Data Contributor** | Read, write, and delete blob data within the assigned scope |
-
-> **Scope & Inheritance:** Permissions assigned at a parent scope (e.g., Subscription) are inherited by child scopes (Resource Groups and Resources). Always assign roles at the **narrowest required scope**.
-
-### 12.5 Principle of Least Privilege & Proposed ShopEasy Access Matrix
-
-| Team or Identity | DEV | UAT | PROD |
-|---|---|---|---|
-| **Developers** | Limited development access | Reader as needed | No access by default |
-| **DevOps engineers** | Scoped Contributor | Scoped Contributor | Reader; temporary elevated access if needed |
-| **QA engineers** | Reader as needed | Reader and application testing access | No access by default |
-| **Operations team** | Monitoring Reader | Monitoring Reader | Monitoring Reader |
-| **Security team** | Security Reader | Security Reader | Security Reader |
-| **Terraform pipeline** | Scoped deployment permissions | Scoped deployment permissions | Separate approved deployment identity |
-
-*(Application-level testing access is separate from Azure resource management access.)*
-
-### 12.6 Workload Identity Federation (WIF)
-Traditionally, CI/CD pipelines authenticated to Azure using service principals with client secrets, introducing secret expiration, rotation overhead, and credential exposure risks. **Workload Identity Federation (WIF)** allows Azure DevOps Pipelines to authenticate using short-lived OIDC tokens without storing long-lived client secrets.
-
-```mermaid
-flowchart LR
-    ADO["Azure DevOps Pipeline<br/>(DEV / UAT / PROD)"] -->|"1. Request OIDC Token"| Entra["Microsoft Entra ID<br/>(Federated Credential)"]
-    Entra -->|"2. Short-lived Access Token"| ADO
-    ADO -->|"3. Terraform Deploy"| Azure["Target Azure Scope"]
-```
-
-For ShopEasy, we will use **separate Azure DevOps service connections and deployment identities** for `DEV`, `UAT`, and `PROD` to prevent a compromised `DEV` pipeline from affecting `PROD`.
-
-### 12.7 Multi-Factor Authentication (MFA) & Privileged Identity Management (PIM)
-- **MFA & Conditional Access:** Enforce MFA for all human administrative access; explore Conditional Access (device compliance, location, sign-in risk) subject to licensing.
-- **Privileged Identity Management (PIM):** Provides **Just-in-Time (JIT)** elevated access instead of permanent `PROD` privileges:
-  1. Engineer normally holds `Reader` access to `PROD`.
-  2. During an incident, engineer requests activation of an eligible role.
-  3. MFA, justification, and approval are performed where configured.
-  4. Elevated access is granted for a limited duration and expires automatically.
-
-*(Practical PIM implementation depends on Microsoft Entra licensing and project budget.)*
-
-### 12.8 Management Plane vs. Data Plane Access
-
-| Management Plane | Data Plane |
-|---|---|
-| Manage Azure resource configuration | Access information stored inside a service |
-| Create a storage account | Read files from Blob Storage |
-| Create a Key Vault | Retrieve secrets from Key Vault |
-| Configure an Azure SQL server | Query database records |
-| Create a container registry | Pull container images |
-
-> **Important:** Granting `Contributor` on a Storage Account or Key Vault does **not** automatically grant Entra-authorized data-plane access. Data-plane roles (e.g., `Key Vault Secrets User`, `Storage Blob Data Contributor`, and Azure SQL database permissions) must be configured separately.
-
-*(Note: Azure infrastructure identities and ShopEasy customer identities are separate concerns; customer login/authorization will be designed during application architecture.)*
-
-### 12.9 Proposed Architectural Decisions — Design Area 2 (IAM)
-
-| Decision ID | Design Area | Proposed Decision |
-|---|---|---|
-| `IAM-01` | Identity provider | Existing Microsoft Entra tenant |
-| `IAM-02` | Human access | Individual organizational accounts |
-| `IAM-03` | Access management | Group-based Azure RBAC |
-| `IAM-04` | Authorization | Least privilege and appropriate scopes |
-| `IAM-05` | Application identity | Managed identities wherever supported |
-| `IAM-06` | Pipeline authentication | Workload identity federation |
-| `IAM-07` | Environment isolation | Separate deployment identities for `DEV`, `UAT`, and `PROD` |
-| `IAM-08` | Secrets management | Azure Key Vault |
-| `IAM-09` | Human authentication | MFA and Conditional Access where supported |
-| `IAM-10` | Privileged access | PIM, subject to licensing |
-| `IAM-11` | Access monitoring | Audit logs and periodic access reviews |
-| `IAM-12` | Production deployment | Controlled pipeline access and approval |
-| `IAM-13` | Data access | Service-specific least-privilege permissions |
-
----
-
-## 13. Design Area 3 — Management Group and Subscription Organization
-
-### 13.1 Understanding Azure Resource Organization
-As an organization grows to operate multiple applications (e.g., ShopEasy, HR, Finance, Inventory, Customer Support), deploying thousands of resources without structure makes security, permissions, policies, and cost tracking unmanageable.
-
-| Organizational Structure | Azure Equivalent |
-|---|---|
-| Entire organization | Microsoft Entra tenant |
-| Corporate headquarters | Tenant root management group |
-| Business divisions | Management groups |
-| Departmental projects & budgets | Subscriptions |
-| Individual project teams | Resource groups |
-| Computers, equipment & tools | Azure resources |
-
-### 13.2 What is an Azure Management Group?
-An **Azure management group** is a governance container used to organize subscriptions and apply common policies and access controls across them.
-
-| Characteristic | Description |
-|---|---|
-| **Purpose** | Centralized governance |
-| **Cost** | No additional charge for management groups themselves |
-| **Hierarchy** | Supports nested management groups |
-| **Policy inheritance** | Applicable policies flow down the hierarchy |
-| **RBAC inheritance** | Role assignments can inherit downward |
-| **Regional dependency** | Management groups are not regional resources |
-| **Resource deployment** | Workloads are deployed into subscriptions, not directly into management groups |
-
-> **Note:** Management groups are primarily **governance boundaries**, not network isolation boundaries.
-
-### 13.3 Enterprise Azure Landing Zone Management Group Architecture
-Microsoft provides a reference management group hierarchy as part of its Azure Landing Zone guidance:
-
-```mermaid
-flowchart TD
-    Root["Tenant Root Group"] --> Org["Organization Root"]
-    Org --> Platform["Platform"]
-    Org --> LZ["Landing Zones"]
-    Org --> Sandbox["Sandbox"]
-    Org --> Decomm["Decommissioned"]
-
-    Platform --> Conn["Connectivity<br/><i>Hubs, Firewalls, DNS</i>"]
-    Platform --> Mgmt["Management<br/><i>Centralized Monitoring</i>"]
-    Platform --> Id["Identity<br/><i>Shared Identity</i>"]
-
-    LZ --> Corp["Corp<br/><i>Internal enterprise apps</i>"]
-    LZ --> Online["Online<br/><i>Internet-facing apps (e.g., ShopEasy)</i>"]
-```
-
-- **Tenant Root Management Group:** Highest level; policies here affect the entire tenant—use extreme caution.
-- **Platform Management Group:** Houses `Connectivity` (regional hubs, firewalls, gateways, shared DNS), `Management` (centralized monitoring/operations), and `Identity`.
-- **Landing Zones Management Group:** Houses application workload subscriptions, typically split into `Corp` (internal corporate connectivity) and `Online` (internet-facing websites/APIs). These are governance archetypes, not simple subnet labels.
-- **Sandbox Management Group:** Controlled experimentation and PoCs (with security and cost controls).
-- **Decommissioned Management Group:** Subscriptions being retired or decommissioned.
-
-### 13.4 What is an Azure Subscription?
-An **Azure subscription** is a logical container for Azure resources that provides boundaries for resource management, access control, service quotas, and cost tracking. Separating subscriptions reduces the **blast radius** of accidental deployments or deletions.
-
-#### Single Subscription vs. Multiple Subscriptions
-
-| Comparison | Single Subscription | Multiple Subscriptions |
-|---|---|---|
-| **Administration** | Simpler | More complex |
-| **Environment isolation** | Resource group and network based | Stronger administrative separation |
-| **Cost tracking** | Tags and resource groups | Separate subscription-level tracking |
-| **Azure Policy** | Common subscription policies | Environment-specific assignments possible |
-| **Service quotas** | Shared subscription quotas | Separate quotas where applicable |
-| **Blast radius** | Potentially larger | Can be reduced |
-| **Enterprise suitability** | Small workloads and labs | Larger production environments |
-
-*(Additional subscriptions do not carry a recurring subscription fee, though duplicating infrastructure across them increases expenditure.)*
-
-#### Three Subscription Strategies for ShopEasy
-
-| Architecture | Subscription Count | Primary Advantage |
-|---|---|---|
-| **Enterprise reference** | 5–6 (platform + per-environment) | Dedicated platform and environment boundaries |
-| **Balanced (Recommended)** | 3 (Platform, Nonprod, Prod) | Production isolation with simpler administration |
-| **Cost-conscious learning** | 1 (logical RG/network/state separation) | Simplified setup and administration |
-
-> **Recommendation:** Use the enterprise architecture as our learning reference and adopt the **Balanced (3-subscription) model** for practical deployment if existing subscriptions and permissions support it.
-
-### 13.5 Resource Group Organization
-Resources should be grouped by **ownership, purpose, and lifecycle** (e.g., redeploying `DEV` must never risk deleting shared hub networking).
-
-| Resource Group Name | Purpose | Region |
-|---|---|---|
-| `rg-platform-network-cin` | Primary hub networking | Central India |
-| `rg-platform-network-sin` | Secondary hub networking | South India |
-| `rg-platform-monitoring-cin` | Shared monitoring resources | Central India |
-| `rg-shopeasy-dev-network-cin` | `DEV` spoke networking | Central India |
-| `rg-shopeasy-dev-app-cin` | `DEV` application hosting | Central India |
-| `rg-shopeasy-dev-data-cin` | `DEV` database and storage | Central India |
-| `rg-shopeasy-dev-security-cin` | `DEV` security resources | Central India |
-| `rg-shopeasy-uat-network-cin` | `UAT` spoke networking | Central India |
-| `rg-shopeasy-uat-app-cin` | `UAT` application hosting | Central India |
-| `rg-shopeasy-uat-data-cin` | `UAT` database and storage | Central India |
-| `rg-shopeasy-uat-security-cin` | `UAT` security resources | Central India |
-| `rg-shopeasy-prod-network-cin` | `PROD` spoke networking | Central India |
-| `rg-shopeasy-prod-app-cin` | `PROD` application hosting | Central India |
-| `rg-shopeasy-prod-data-cin` | `PROD` database and storage | Central India |
-| `rg-shopeasy-prod-security-cin` | `PROD` security resources | Central India |
-| `rg-shopeasy-prod-network-sin` | DR spoke networking | South India |
-| `rg-shopeasy-prod-app-sin` | DR application hosting | South India |
-| `rg-shopeasy-prod-data-sin` | DR data resources | South India |
-
-> **Naming & Location Note:** A resource group's location stores its metadata; it does not automatically restrict resources inside it to that region (use Azure Policy for regional enforcement).
-
-### 13.6 Azure Policy Inheritance & Troubleshooting
-Policies assigned at higher scopes inherit downward, and lower-level assignments do not override more restrictive inherited policies.
-- **Example:** Organization MG (approved regions) → Landing Zones MG (mandatory tags) → `PROD` Subscription (no public storage access).
-- **DevOps Scenario:** If Terraform fails with `RequestDisallowedByPolicy`, inspect the inherited policy and update the Terraform configuration to comply—do not simply disable the policy.
-
-### 13.7 Subscription Vending
-**Subscription vending** is a standardized, often automated onboarding workflow (request → review → create/allocate → place in MG → apply Policy/RBAC → configure networking/budgets/monitoring → handover). Building a full vending solution is out of scope for ShopEasy since subscriptions already exist, but we will study the workflow.
-
-### 13.8 Proposed ShopEasy Resource Organization (Balanced 3-Subscription Model)
-
-```mermaid
-flowchart LR
-    subgraph Balanced["ShopEasy Balanced Three-Subscription Model"]
-        Plat["Platform Subscription<br/><i>Regional hubs (CIN & SIN),<br/>shared connectivity, DNS & monitoring</i>"]
-        NonProd["Nonproduction Subscription<br/><i>DEV & UAT with separate networks,<br/>RGs & deployment identities</i>"]
-        Prod["Production Subscription<br/><i>Central India PROD workload &<br/>South India DR workload</i>"]
-    end
-```
-
-*(Both Central India and South India resources can reside in the same Production subscription; a separate DR subscription is not required. Existing management group names and subscription availability still require assessment via Portal/CLI/PowerShell before LLD.)*
-
-### 13.9 Proposed Architectural Decisions — Design Area 3 (Resource Organization)
-
-| Decision ID | Architectural Decision |
-|---|---|
-| `RO-01` | Reuse the existing Microsoft Entra tenant |
-| `RO-02` | Reuse and assess existing management groups |
-| `RO-03` | Avoid unnecessary changes to organization-wide governance |
-| `RO-04` | Maintain separate platform and workload responsibilities |
-| `RO-05` | Prefer dedicated `PROD` subscription isolation |
-| `RO-06` | Consider a shared nonproduction subscription for `DEV` and `UAT` |
-| `RO-07` | Prefer a dedicated platform subscription for shared services |
-| `RO-08` | Separate resource groups according to purpose and lifecycle |
-| `RO-09` | Follow standardized naming and tagging conventions |
-| `RO-10` | Review inherited policies before Terraform deployments |
-| `RO-11` | Maintain environment-specific Terraform states and deployment identities |
-| `RO-12` | Use the existing production subscription for both primary and DR resources where appropriate |
-| `RO-13` | Learn subscription vending without building an unnecessary enterprise-wide solution |
-
----
-
-## 14. Official Microsoft References
-
-- [Microsoft Cloud Adoption Framework for Azure](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/)
-- [What is an Azure Landing Zone?](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/)
-- [Azure Landing Zone design areas](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-areas)
-- [Azure Landing Zone — Billing and Microsoft Entra tenant design area](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/azure-billing-and-microsoft-entra-id-tenants)
-- [Azure Cost Management and Billing](https://learn.microsoft.com/en-us/azure/cost-management-billing/)
-- [Azure Landing Zone resource organization](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-organization)
-- [Azure Management Groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview)
-- [Azure subscription vending](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/subscription-vending)
-- [Azure Resource Manager overview](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/overview)
-- [Azure Policy overview](https://learn.microsoft.com/en-us/azure/governance/policy/overview)
+*Document owner: ShopEasy project team*  
+*Status: Approved architectural baseline; implementation details subject to LLD and technical validation.*

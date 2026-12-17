@@ -2,8 +2,8 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
-**Status:** Pending detailed design  
-**Baseline:** `REQ-06`, `REQ-08`, `REQ-11`, `REQ-12`
+**Status:** Baseline direction aligned with HLD-02 (17 Dec 2026); LLD routing & CIDR design pending  
+**Baseline:** `REQ-06`, `REQ-08`, `REQ-11`, `REQ-12`, [HLD-02](../02-azure-landing-zone/README.md)
 
 ---
 
@@ -17,12 +17,18 @@ Design end-to-end **ingress, egress, east-west routing, and DNS resolution** for
 
 ```mermaid
 flowchart TB
-    User["Customer Browser (HTTPS)"] -->|"1. Global Routing / Failover"| AFD["Azure Front Door / Traffic Manager"]
+    User["Customer Browser (HTTPS)"] -->|"1. Approved Public Ingress"| AFD["Azure Front Door / Traffic Manager"]
     AFD -->|"2. Primary (Active)"| AppGW["Application Gateway + WAF<br/>(Central India)"]
     AFD -.->|"Failover (Passive)"| AppGW_DR["Application Gateway + WAF<br/>(South India)"]
-    AppGW -->|"3. Private Ingress"| App["ShopEasy Compute<br/>(Frontend / Backend APIs)"]
-    App -->|"4. Private DNS + Private Endpoint"| Data["Azure SQL / Blob / Key Vault / ACR"]
+    AppGW -->|"3. PROD Frontend Tier"| FE["ShopEasy Frontend (React)"]
+    FE -->|"4. Private App Routing"| BE["Private Backend APIs"]
+    BE -->|"5. Private DNS + Private Endpoint"| Data["Azure SQL / Blob / Key Vault / ACR"]
 ```
+
+### 2.1 Access & Connectivity Guardrails (HLD-02 Sections 2.1, 7 & 11.9)
+- **`DEV` and `UAT`:** Private access only—no public customer entry point.
+- **`PROD` tier separation:** Only the `PROD` frontend tier is reachable from the internet via approved public ingress; backend APIs and Azure SQL remain private, permitting only required tier-to-tier traffic.
+- **DNS & Agent Reachability:** A Private Endpoint alone does not guarantee DNS or network connectivity, and Microsoft-hosted CI/CD agents cannot reach Private Endpoints without network-connected/self-hosted agent routing.
 
 ---
 

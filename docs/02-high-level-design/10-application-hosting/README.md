@@ -2,8 +2,8 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
-**Status:** Pending detailed design  
-**Baseline:** `REQ-02`, `REQ-03`, `REQ-04`, `REQ-26`
+**Status:** Platform selection intentionally open in HLD-02 (17 Dec 2026); evaluation pending LLD  
+**Baseline:** `REQ-02`, `REQ-03`, `REQ-04`, `REQ-26`, [HLD-02 Section 13](../02-azure-landing-zone/README.md)
 
 ---
 
@@ -13,15 +13,20 @@ Evaluate and select the optimal Azure compute platform for ShopEasy's **React fr
 
 ---
 
-## 2. Sequential Compute Evaluation (`REQ-03`)
+## 2. Sequential Compute Evaluation (`REQ-03` & HLD-02 Section 13)
+
+> **HLD-02 Decision:** AKS, Azure Container Apps (ACA), and Azure App Service remain candidates for comparison and learning. The final ShopEasy hosting platform has **not** been selected in HLD-02. **Any proof of concept (PoC) must have a cost estimate, defined scope, and cleanup plan before deployment.**
 
 | Criteria | Azure App Service | Azure Container Apps (ACA) | Azure Kubernetes Service (AKS) |
 |---|---|---|---|
+| **Low-Utilization Monthly Cost** | Low–Medium | Very Low (Scale to zero) | Higher (Node VMs + LB costs) |
 | **Operational Complexity** | Low (PaaS) | Low–Medium (Serverless Containers) | High (Managed K8s Control Plane) |
-| **Microservices & Worker Fit** | Good | Excellent (KEDA scaling) | Excellent (Full K8s ecosystem) |
-| **VNet / Private Endpoint Integration** | Supported (Basic/Standard+) | Supported (Workload Profiles) | Native (Private Cluster + CNI) |
-| **Cost for Learning Budget (\$30–\$50)** | Low–Medium | Very Low (Scale to zero) | Higher (Node VMs + LB costs) |
-| **DevOps Learning Value** | Foundational | Modern cloud-native | Industry-standard Kubernetes |
+| **Scaling Model** | App Service Plan / autoscale | KEDA event/HTTP scaling | HPA / VPA / Cluster Autoscaler |
+| **Private Networking** | Supported (VNet integration + PE) | Supported (Workload Profiles) | Native (Private Cluster + Azure CNI) |
+| **Ingress & TLS** | Built-in / Front Door / AppGW | Built-in Envoy / Front Door | Ingress Controller / AppGW / AGIC |
+| **Deployment & Rollback** | Slots / container deploy | Revisions & traffic splitting | Helm / manifests / rolling updates |
+| **Monitoring & Learning Value** | Foundational | Modern cloud-native | Industry-standard Kubernetes |
+| **Production Suitability** | High for web/API tiers | High for microservices & workers | High for full-scale K8s workloads |
 
 ---
 

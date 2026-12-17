@@ -2,8 +2,8 @@
 
 **Project:** ShopEasy — Production-Grade Azure Infrastructure  
 **Phase:** High-Level Design  
-**Status:** Pending detailed design  
-**Baseline:** `REQ-06`, `REQ-13`, `REQ-14`
+**Status:** Objectives aligned with HLD-02 (17 Dec 2026); DR design & recovery drills pending LLD  
+**Baseline:** `REQ-06`, `REQ-13`, `REQ-14`, [HLD-02 Section 12](../02-azure-landing-zone/README.md)
 
 ---
 
@@ -32,6 +32,17 @@ flowchart LR
 | **Azure SQL** | Built-in PaaS HA + automated backups | Active geo-replication / failover group to `South India` |
 | **Blob Storage** | LRS / ZRS | GRS / RA-GRS to `South India` |
 | **Monitoring** | Central India LAW | Secondary-region monitoring/alerting resilience |
+
+> **Important (HLD-02 Sections 2.2 & 12):** 99% availability, RPO 30 minutes, and RTO 2 hours are **business objectives, not proven guarantees** until tested. LRS storage redundancy alone does not provide regional database DR.
+
+## 3.1 LLD DR Specification Requirements (HLD-02 Section 12)
+Before production deployment, LLD and runbooks must specify and test:
+- Primary (`Central India`) and secondary (`South India`) service placement, supported availability zones, and degraded-mode behavior.
+- Azure SQL replication/failover tier, backup redundancy, and retention (evaluated against RPO/RTO—not lowest cost alone).
+- Application container image (ACR) and configuration availability in DR.
+- Network, Private DNS, and traffic failover behavior.
+- Key Vault, secrets, TLS certificates, and Managed Identity dependencies in South India.
+- Recovery ownership, step-by-step runbooks (`runbooks/disaster-recovery/`), drill schedule, and how RPO and RTO are measured.
 
 ---
 
