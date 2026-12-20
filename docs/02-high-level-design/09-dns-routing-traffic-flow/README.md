@@ -13,7 +13,9 @@ Design end-to-end **ingress, egress, east-west routing, and DNS resolution** for
 
 ---
 
-## 2. Global & Regional Traffic Flow
+## 2. Global & Regional Traffic Flow (Enterprise Reference)
+
+> **Budget Note:** Running **Azure Front Door + 2× Application Gateway + WAF** simultaneously is our **enterprise reference topology**. Because that would exceed our USD 30–50/month preferred learning budget, always-on components vs. temporary labs and lower-cost ingress options will be evaluated in LLD.
 
 ```mermaid
 flowchart TB

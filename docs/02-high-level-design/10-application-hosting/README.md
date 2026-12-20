@@ -17,6 +17,14 @@ Evaluate and select the optimal Azure compute platform for ShopEasy's **React fr
 
 > **HLD-02 Decision:** AKS, Azure Container Apps (ACA), and Azure App Service remain candidates for comparison and learning. The final ShopEasy hosting platform has **not** been selected in HLD-02. **Any proof of concept (PoC) must have a cost estimate, defined scope, and cleanup plan before deployment.**
 
+### Beginner Analogy (How They Feel Day-to-Day)
+
+| Service | Real-Life Analogy | Best When |
+|---|---|---|
+| **Azure App Service** | **Renting a furnished apartment** — Azure manages almost everything; you just move your app in | You want the simplest, fastest setup for web apps and APIs |
+| **Azure Container Apps (ACA)** | **A modern modular home** — great for microservices and background workers, scales down to zero when idle | You want container/microservices flexibility without managing Kubernetes servers |
+| **Azure Kubernetes Service (AKS)** | **Building & running your own apartment complex** — maximum control and enterprise power, more maintenance & cost | You need full Kubernetes features or large multi-team orchestration |
+
 | Criteria | Azure App Service | Azure Container Apps (ACA) | Azure Kubernetes Service (AKS) |
 |---|---|---|---|
 | **Low-Utilization Monthly Cost** | Low–Medium | Very Low (Scale to zero) | Higher (Node VMs + LB costs) |

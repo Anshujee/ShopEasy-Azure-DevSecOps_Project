@@ -19,8 +19,10 @@ Meet ShopEasy's **99% monthly availability** target (max 7h 12m downtime/30 days
 
 ```mermaid
 flowchart LR
-    CIN["Central India (Primary - Active)<br/>PROD Spoke (10.30.0.0/16)<br/>App + Azure SQL + Storage"] -.->|"Geo-Replication / Backups<br/>(RPO <= 30m)"| SIN["South India (DR - Passive)<br/>PROD DR Spoke (10.40.0.0/16)<br/>Standby App + Replica"]
+    CIN["Central India (Primary - Active)<br/>PROD Spoke (illustrative CIDR TBD in LLD)<br/>App + Azure SQL + Storage"] -.->|"Geo-Replication / Backups<br/>(RPO <= 30m)"| SIN["South India (DR - Passive)<br/>PROD DR Spoke (illustrative CIDR TBD in LLD)<br/>Standby App + Replica"]
 ```
+
+*Note: Exact VNet CIDR ranges are **not** finalized yet and will be approved in LLD.*
 
 ---
 

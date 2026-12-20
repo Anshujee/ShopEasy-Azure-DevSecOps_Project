@@ -19,7 +19,25 @@ Design secure, resilient, and private data persistence for ShopEasy's relational
 |---|---|---|
 | **Azure SQL Database** | Relational store (Catalog, Orders, Users) | Private Endpoint, public access disabled, Entra ID auth, TDE, automated backups |
 | **Azure Blob Storage** | Product images, static assets, backups | Private Endpoint, public blob access disabled, TLS 1.2+, soft delete, versioning |
-| **Azure Key Vault** | Secrets, keys, certificates | Separate `DEV`/`UAT`/`PROD` vaults, Azure RBAC, Managed Identity, purge protection (`PROD`) |
+| **Azure Key Vault** | Secrets, keys, certificates | Separate `DEV`/`UAT`/`PROD` vaults, Azure RBAC, Managed Identity, soft delete, purge protection (`PROD`) |
+
+### 2.1 Environment Data & Backup Retention (`REQ-15`)
+
+| Environment | Allowed Data | Backup Retention | Storage Redundancy |
+|---|---|---|---|
+| **DEV** | Synthetic fake data only | Short (7 days) | `LRS` (lowest cost) |
+| **UAT** | Representative sanitized data | Short (7 days) | `LRS` (lowest cost) |
+| **PROD** | Real customer data (PII) | Longer (14–30 days) | `GRS` / Geo-replication to `South India` |
+
+### 2.2 Plain-English Key Terms
+
+| Term | Simple Meaning |
+|---|---|
+| **TDE (Transparent Data Encryption)** | Automatically encrypts Azure SQL data on disk ("at rest") so stolen storage files can't be read |
+| **PITR (Point-in-Time Restore)** | Lets you rewind a database back to a specific minute (e.g., 5 minutes before an accidental delete) |
+| **Soft Delete** | Acts like a Recycle Bin for deleted blobs or Key Vault secrets so you can recover them for a limited time |
+| **Purge Protection** | Stops even an admin from permanently wiping a Key Vault secret before its retention period expires |
+| **LRS vs. GRS** | `LRS` keeps 3 copies in **one** region (not DR); `GRS` replicates copies to a **paired region** (`South India`) |
 
 ---
 

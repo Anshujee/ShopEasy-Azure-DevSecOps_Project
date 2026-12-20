@@ -28,7 +28,7 @@ Validate that the proposed ShopEasy architecture operates within the approved pe
 - **Temporary Labs for Expensive Services:** Deploy Azure Firewall, Application Gateway, VPN Gateway, and AKS only for targeted lab exercises, then tear down.
 - **Estimate Before Scaling:** Prepare service-by-service cost estimates before increasing capacity or adding services; include **storage, networking, logs, databases, registries, public IPs, and compute** in all reviews.
 - **Telemetry Controls:** 30-day Log Analytics retention, selective diagnostic categories, and Application Insights sampling.
-- **Budgets & Alerts:** Azure Cost Management budgets at 50%, 80%, and 100% thresholds (USD 50, USD 75, USD 130).
+- **Budgets & Alerts:** Azure Cost Management alerts at **USD 50** (~38% of ceiling), **USD 75** (~58% of ceiling — review threshold), and **USD 130** (100% — planned ceiling). *(Alerts notify only; they do **not** automatically stop spending.)*
 
 ---
 
