@@ -10,7 +10,8 @@
 > **Companion Deep Dives:**  
 > - [Topic 4 — Detailed Network Isolation (`HLD04-16`–`HLD04-35`)](./topic-4-detailed-network-isolation.md)  
 > - [Topic 5 — Detailed Identity and Access Isolation (`HLD04-36`–`HLD04-60`)](./topic-5-detailed-identity-access-isolation.md)  
-> - [Topic 6 — Detailed Database and Storage Isolation (`HLD04-61`–`HLD04-85`)](./topic-6-detailed-database-storage-isolation.md)
+> - [Topic 6 — Detailed Database and Storage Isolation (`HLD04-61`–`HLD04-85`)](./topic-6-detailed-database-storage-isolation.md)  
+> - [Topic 7 — Detailed Secrets and Configuration Isolation (`HLD04-86`–`HLD04-125`)](./topic-7-detailed-secrets-configuration-isolation.md)
 
 ---
 
