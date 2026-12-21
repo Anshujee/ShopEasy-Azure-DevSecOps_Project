@@ -7,7 +7,9 @@
 **Baseline:** Approved ShopEasy Requirements v1.0 (`REQ-01`–`REQ-30`), [HLD-01 (WAF)](../01-well-architected-framework/README.md), [HLD-02 (Azure Landing Zone)](../02-azure-landing-zone/README.md), and [HLD-03 (Management Groups & Subscriptions)](../03-management-groups-subscriptions/README.md)
 
 > **Folder Note:** `04-hub-spoke-networking/` holds Azure Landing Zone **Design Area 4 (Networking, `NET-01`–`NET-18`)**. This document (`04-environment-isolation/`) holds the dedicated **HLD-04: Environment Isolation and Architecture** design module.  
-> **Companion Deep Dive:** [Topic 4 — Detailed Network Isolation (`HLD04-16`–`HLD04-35`)](./topic-4-detailed-network-isolation.md)
+> **Companion Deep Dives:**  
+> - [Topic 4 — Detailed Network Isolation (`HLD04-16`–`HLD04-35`)](./topic-4-detailed-network-isolation.md)  
+> - [Topic 5 — Detailed Identity and Access Isolation (`HLD04-36`–`HLD04-60`)](./topic-5-detailed-identity-access-isolation.md)
 
 ---
 
